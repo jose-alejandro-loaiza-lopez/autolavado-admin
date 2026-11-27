@@ -9,6 +9,7 @@ import '../../domain/services/backup_codec.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../widgets/section_card.dart';
+import 'business_settings_screen.dart';
 import 'vehicle_types_screen.dart';
 
 /// Configuración: tipos de vehículo, tema, respaldos y borrado.
@@ -85,6 +86,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          SectionCard(
+            title: 'Datos del negocio',
+            icon: Icons.storefront,
+            description: 'Nombre, moneda, impuesto y facturación',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const BusinessSettingsScreen(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SectionCard(
             title: 'Tipos de vehículo',
             icon: Icons.directions_car,

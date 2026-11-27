@@ -7,6 +7,7 @@ import 'package:autolavado_admin/domain/entities/vehicle_type.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 
 import '../fakes/fake_backup_file_repository.dart';
+import '../fakes/fake_business_settings_repository.dart';
 import '../fakes/fake_parking_repository.dart';
 import '../fakes/fake_theme_repository.dart';
 import '../fakes/fake_vehicle_type_repository.dart';
@@ -19,12 +20,14 @@ class TestHarness {
     DateTime? now,
   })  : parking = FakeParkingRepository(records: records),
         vehicleTypes = FakeVehicleTypeRepository(types: types),
+        businessSettings = FakeBusinessSettingsRepository(),
         theme = FakeThemeRepository(),
         backupFiles = FakeBackupFileRepository(),
         now = now ?? DateTime(2026, 6, 15, 10) {
     dependencies = AppDependencies(
       parkingRepository: parking,
       vehicleTypeRepository: vehicleTypes,
+      businessSettingsRepository: businessSettings,
       themeRepository: theme,
       backupCodecs: BackupCodecRegistry([
         const JsonBackupCodec(),
@@ -37,6 +40,7 @@ class TestHarness {
 
   final FakeParkingRepository parking;
   final FakeVehicleTypeRepository vehicleTypes;
+  final FakeBusinessSettingsRepository businessSettings;
   final FakeThemeRepository theme;
   final FakeBackupFileRepository backupFiles;
   final DateTime now;

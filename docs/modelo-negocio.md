@@ -1,0 +1,64 @@
+# Modelo de negocio configurable
+
+La aplicación está pensada para un autolavado, pero el modelo debe poder
+adaptarse a otros negocios de servicios (taller, detailing, lavandería, etc.)
+sin tocar el código. El principio central es: **el catálogo lo define el dueño,
+no la aplicación**.
+
+## Entidades
+
+### `BusinessSettings`
+Datos editables del negocio: nombre, dirección, teléfono, moneda (símbolo,
+locale y decimales), impuesto (%) y prefijo de factura.
+
+### `VehicleCategory`
+Categorías de vehículo configurables (Moto, Automóvil, Camioneta, SUV...). Cada
+una tiene nombre, estado activo y orden de visualización.
+
+### `Service`
+Servicio facturable (Lavado básico, Lavado completo, Aspirado, Motor...). Tiene
+nombre, descripción, precio base, duración estimada en minutos, estado activo,
+orden y un color opcional para la interfaz.
+
+### `ServicePrice`
+Precio de un servicio para una categoría concreta. Si no existe una fila para
+la combinación servicio + categoría, se usa el precio base del servicio. Esto
+permite una matriz de precios sin duplicar servicios.
+
+### `WashOrder`
+Una visita o turno. Guarda cliente, placa, categoría de vehículo, estado
+(`pending`, `inProgress`, `completed`, `canceled`), fechas, subtotal, descuento,
+impuesto, total, método de pago y notas.
+
+### `WashOrderItem`
+Cada servicio incluido en la orden. Guarda una **instantánea** del nombre y del
+precio del servicio, para que los cambios futuros del catálogo no alteren el
+historial.
+
+## Reglas de negocio
+
+1. `Service.priceFor(categoryId)` devuelve el precio específico si existe; si
+   no, el precio base.
+2. El total de la orden es la suma de sus ítems, menos el descuento, más el
+   impuesto configurado.
+3. Una orden completada no puede modificarse.
+4. Los reportes agrupan por servicio, categoría, método de pago y fecha.
+5. El respaldo incluye configuración, catálogo y órdenes.
+6. La base de datos es local y el respaldo es JSON (con CSV opcional legible).
+
+## Flujo principal
+
+1. **Nuevo ingreso**: elegir categoría de vehículo, placa/cliente y uno o más
+   servicios. La app muestra el total estimado y la duración aproximada.
+2. **En proceso**: la orden aparece en el panel con el tiempo transcurrido.
+3. **Cobro**: se confirman los servicios, se aplica descuento/impuesto, se elige
+   el método de pago y se genera la factura.
+4. **Historial y reportes**: consulta por fecha, texto y estado.
+
+## Fases de implementación
+
+1. Configuración del negocio y formato de moneda configurable.
+2. Catálogo de categorías, servicios y precios por categoría.
+3. Órdenes con múltiples servicios y cobro.
+4. Historial, reportes y respaldos adaptados.
+5. Retiro del dominio heredado de parqueadero y renombrado de la interfaz.

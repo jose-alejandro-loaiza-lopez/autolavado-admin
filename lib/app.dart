@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_constants.dart';
-import '../../core/di/app_dependencies.dart';
-import '../../core/di/app_scope.dart';
-import '../../core/theme/app_theme.dart';
+import '../core/constants/app_constants.dart';
+import '../core/di/app_dependencies.dart';
+import '../core/di/app_scope.dart';
+import '../core/theme/app_theme.dart';
 import '../presentation/controllers/theme_controller.dart';
 import '../presentation/screens/home_shell.dart';
 import '../presentation/theme/theme_mode_mapper.dart';

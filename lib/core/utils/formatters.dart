@@ -6,16 +6,35 @@ import '../constants/app_constants.dart';
 class Formatters {
   const Formatters._();
 
-  static final NumberFormat _currency = NumberFormat.currency(
-    locale: 'es_CO',
-    symbol: AppConstants.currencySymbol,
-    decimalDigits: 0,
-  );
+  static final Map<String, NumberFormat> _currencyCache = {};
 
   static final DateFormat _dateTime = DateFormat('dd/MM/yyyy HH:mm');
   static final DateFormat _date = DateFormat('dd/MM/yyyy');
 
-  static String currency(double amount) => _currency.format(amount);
+  /// Formatea un monto. Los parámetros permiten usar la moneda configurada por
+  /// el negocio sin perder los valores por defecto de la aplicación.
+  static String currency(
+    double amount, {
+    String? symbol,
+    String? locale,
+    int? decimalDigits,
+  }) {
+    final effectiveSymbol = symbol ?? AppConstants.currencySymbol;
+    final effectiveLocale = locale ?? 'es_CO';
+    final effectiveDigits = decimalDigits ?? 0;
+    final key = '$effectiveLocale|$effectiveSymbol|$effectiveDigits';
+
+    final formatter = _currencyCache.putIfAbsent(
+      key,
+      () => NumberFormat.currency(
+        locale: effectiveLocale,
+        symbol: effectiveSymbol,
+        decimalDigits: effectiveDigits,
+      ),
+    );
+
+    return formatter.format(amount);
+  }
 
   static String dateTime(DateTime date) => _dateTime.format(date);
 

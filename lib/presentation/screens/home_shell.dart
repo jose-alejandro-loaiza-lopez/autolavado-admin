@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/theme_controller.dart';
-import 'active_vehicles_screen.dart';
-import 'history_screen.dart';
-import 'reports_screen.dart';
+import 'open_orders_screen.dart';
+import 'order_history_screen.dart';
+import 'order_reports_screen.dart';
 import 'settings_screen.dart';
 
 /// Contenedor principal con la navegación por pestañas.
@@ -23,9 +23,9 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: switch (_currentIndex) {
-        0 => const ActiveVehiclesScreen(),
-        1 => const HistoryScreen(),
-        2 => const ReportsScreen(),
+        0 => const OpenOrdersScreen(),
+        1 => const OrderHistoryScreen(),
+        2 => const OrderReportsScreen(),
         3 => SettingsScreen(themeController: widget.themeController),
         _ => const SizedBox.shrink(),
       },
@@ -36,9 +36,9 @@ class _HomeShellState extends State<HomeShell> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.directions_car_outlined),
-            selectedIcon: Icon(Icons.directions_car),
-            label: 'Activos',
+            icon: Icon(Icons.local_car_wash_outlined),
+            selectedIcon: Icon(Icons.local_car_wash),
+            label: 'Órdenes',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),

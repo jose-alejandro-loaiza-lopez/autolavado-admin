@@ -22,7 +22,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Autolavado Admin'), findsOneWidget);
-    expect(find.text('Activos'), findsWidgets);
+    expect(find.text('Órdenes'), findsWidgets);
     expect(find.text('Historial'), findsOneWidget);
     expect(find.text('Reportes'), findsOneWidget);
     expect(find.text('Ajustes'), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.text('Reportes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ingresos totales'), findsOneWidget);
-    expect(find.text('Vehículos atendidos'), findsOneWidget);
+    expect(find.text('Ingresos'), findsOneWidget);
+    expect(find.text('Ticket promedio'), findsOneWidget);
   });
 }

@@ -1,0 +1,191 @@
+import '../../core/error/app_exception.dart';
+import '../../core/result/result.dart';
+import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/service.dart';
+import '../../domain/entities/service_price.dart';
+import '../../domain/entities/vehicle_category.dart';
+import '../../domain/entities/wash_order.dart';
+import '../../domain/entities/wash_order_item.dart';
+import '../../domain/repositories/service_repository.dart';
+import '../../domain/usecases/create_order.dart';
+import '../../domain/usecases/get_business_settings.dart';
+import '../../domain/usecases/get_services.dart';
+import '../../domain/usecases/get_vehicle_categories.dart';
+import 'base_controller.dart';
+
+/// Estado del formulario de una nueva orden.
+class NewOrderController extends BaseController {
+  NewOrderController({
+    required GetServices getServices,
+    required GetVehicleCategories getVehicleCategories,
+    required GetBusinessSettings getBusinessSettings,
+    required CreateOrder createOrder,
+    required ServiceRepository serviceRepository,
+  })  : _getServices = getServices,
+        _getVehicleCategories = getVehicleCategories,
+        _getBusinessSettings = getBusinessSettings,
+        _createOrder = createOrder,
+        _serviceRepository = serviceRepository;
+
+  final GetServices _getServices;
+  final GetVehicleCategories _getVehicleCategories;
+  final GetBusinessSettings _getBusinessSettings;
+  final CreateOrder _createOrder;
+  final ServiceRepository _serviceRepository;
+
+  List<Service> _services = [];
+  List<VehicleCategory> _categories = [];
+  List<ServicePrice> _prices = [];
+  BusinessSettings _settings = const BusinessSettings();
+
+  final Map<int, int> _selected = {};
+  String _customerName = '';
+  String _plate = '';
+  int? _categoryId;
+  String _notes = '';
+  double _discount = 0;
+
+  List<Service> get services =>
+      _services.where((service) => service.isActive).toList();
+
+  List<VehicleCategory> get categories =>
+      _categories.where((category) => category.isActive).toList();
+
+  BusinessSettings get settings => _settings;
+
+  int? get categoryId => _categoryId;
+
+  String get customerName => _customerName;
+
+  String get plate => _plate;
+
+  String get notes => _notes;
+
+  double get discount => _discount;
+
+  bool get hasSelection => _selected.isNotEmpty;
+
+  int quantityFor(Service service) => _selected[service.id] ?? 0;
+
+  double priceFor(Service service) {
+    for (final price in _prices) {
+      if (price.serviceId == service.id && price.categoryId == _categoryId) {
+        return price.price;
+      }
+    }
+    return service.basePrice;
+  }
+
+  List<WashOrderItem> get items {
+    final result = <WashOrderItem>[];
+    for (final service in _services) {
+      final quantity = _selected[service.id] ?? 0;
+      if (quantity <= 0) continue;
+      result.add(
+        WashOrderItem(
+          serviceId: service.id,
+          serviceName: service.name,
+          unitPrice: priceFor(service),
+          quantity: quantity,
+        ),
+      );
+    }
+    return result;
+  }
+
+  OrderTotals get totals => WashOrder.calculateTotals(
+        items: items,
+        discount: _discount,
+        taxRate: _settings.taxRate,
+      );
+
+  Future<void> load() async {
+    beginLoad();
+    try {
+      _settings = await _getBusinessSettings();
+      _services = await _getServices();
+      _categories = await _getVehicleCategories();
+      _prices = await _serviceRepository.getPrices();
+      if (isDisposed) return;
+      if (_categoryId == null && categories.isNotEmpty) {
+        _categoryId = categories.first.id;
+      }
+      finishLoad();
+    } catch (_) {
+      failLoad('No se pudo cargar el catálogo');
+    }
+  }
+
+  void setCategory(int? value) {
+    if (_categoryId == value) return;
+    _categoryId = value;
+    notify();
+  }
+
+  void setCustomerName(String value) {
+    _customerName = value;
+    notify();
+  }
+
+  void setPlate(String value) {
+    _plate = value;
+    notify();
+  }
+
+  void setNotes(String value) {
+    _notes = value;
+    notify();
+  }
+
+  void setDiscount(double value) {
+    _discount = value < 0 ? 0 : value;
+    notify();
+  }
+
+  void increment(Service service) {
+    final id = service.id;
+    if (id == null) return;
+    _selected[id] = (_selected[id] ?? 0) + 1;
+    notify();
+  }
+
+  void decrement(Service service) {
+    final id = service.id;
+    if (id == null) return;
+    final current = _selected[id] ?? 0;
+    if (current <= 1) {
+      _selected.remove(id);
+    } else {
+      _selected[id] = current - 1;
+    }
+    notify();
+  }
+
+  void toggle(Service service) {
+    final id = service.id;
+    if (id == null) return;
+    if ((_selected[id] ?? 0) > 0) {
+      _selected.remove(id);
+    } else {
+      _selected[id] = 1;
+    }
+    notify();
+  }
+
+  Future<Result<WashOrder>> submit() async {
+    if (!hasSelection) {
+      return const Failure(
+        ValidationException('Seleccione al menos un servicio'),
+      );
+    }
+
+    return _createOrder(
+      items: items,
+      customerName: _customerName,
+      plate: _plate,
+      categoryId: _categoryId,
+      notes: _notes,
+      discount: _discount,
+    );
+  }
+}

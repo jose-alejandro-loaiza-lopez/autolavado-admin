@@ -1,0 +1,326 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/di/app_scope.dart';
+import '../../core/result/result.dart';
+import '../../core/utils/formatters.dart';
+import '../../domain/entities/service.dart';
+import '../../domain/entities/wash_order.dart';
+import '../controllers/new_order_controller.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/error_state.dart';
+
+/// Formulario para registrar una nueva orden de lavado.
+class NewOrderScreen extends StatefulWidget {
+  const NewOrderScreen({super.key, this.controller});
+
+  final NewOrderController? controller;
+
+  @override
+  State<NewOrderScreen> createState() => _NewOrderScreenState();
+}
+
+class _NewOrderScreenState extends State<NewOrderScreen> {
+  NewOrderController? _controller;
+  bool _ownsController = false;
+  bool _initialized = false;
+  bool _isSubmitting = false;
+
+  final _customerController = TextEditingController();
+  final _plateController = TextEditingController();
+  final _notesController = TextEditingController();
+  final _discountController = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+
+    final injected = widget.controller;
+    if (injected != null) {
+      _controller = injected;
+    } else {
+      final dependencies = AppScope.of(context);
+      _controller = NewOrderController(
+        getServices: dependencies.getServices,
+        getVehicleCategories: dependencies.getVehicleCategories,
+        getBusinessSettings: dependencies.getBusinessSettings,
+        createOrder: dependencies.createOrder,
+        serviceRepository: dependencies.serviceRepository,
+      );
+      _ownsController = true;
+    }
+
+    _controller!.load();
+  }
+
+  @override
+  void dispose() {
+    _customerController.dispose();
+    _plateController.dispose();
+    _notesController.dispose();
+    _discountController.dispose();
+    if (_ownsController) _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _buildScaffold(context, controller),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, NewOrderController controller) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Nueva orden'),
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: _buildBody(context, controller),
+      bottomNavigationBar: _buildBottomBar(context, controller),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, NewOrderController controller) {
+    if (controller.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (controller.errorMessage != null) {
+      return ErrorState(
+        message: controller.errorMessage!,
+        onRetry: controller.load,
+      );
+    }
+    if (controller.services.isEmpty) {
+      return const EmptyState(
+        icon: Icons.local_car_wash,
+        message: 'No hay servicios configurados.\n'
+            'Cree servicios en Configuración.',
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        TextFormField(
+          controller: _customerController,
+          decoration: const InputDecoration(
+            labelText: 'Cliente',
+            border: OutlineInputBorder(),
+          ),
+          textCapitalization: TextCapitalization.words,
+          onChanged: controller.setCustomerName,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _plateController,
+                decoration: const InputDecoration(
+                  labelText: 'Placa',
+                  border: OutlineInputBorder(),
+                ),
+                textCapitalization: TextCapitalization.characters,
+                onChanged: controller.setPlate,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: controller.categoryId,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría',
+                  border: OutlineInputBorder(),
+                ),
+                items: controller.categories
+                    .map(
+                      (category) => DropdownMenuItem<int>(
+                        value: category.id,
+                        child: Text(category.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: controller.setCategory,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Servicios',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        ...controller.services.map(
+          (service) => _buildServiceTile(controller, service),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _discountController,
+                decoration: const InputDecoration(
+                  labelText: 'Descuento',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                onChanged: (value) => controller.setDiscount(
+                  double.tryParse(value.trim()) ?? 0,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: TextFormField(
+                controller: _notesController,
+                decoration: const InputDecoration(
+                  labelText: 'Notas',
+                  border: OutlineInputBorder(),
+                ),
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: controller.setNotes,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildSummary(context, controller),
+      ],
+    );
+  }
+
+  Widget _buildServiceTile(NewOrderController controller, Service service) {
+    final quantity = controller.quantityFor(service);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      child: ListTile(
+        title: Text(service.name),
+        subtitle: Text(
+          '${Formatters.currency(controller.priceFor(service))} · '
+          '${service.durationMinutes} min',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline),
+              onPressed: quantity > 0
+                  ? () => controller.decrement(service)
+                  : null,
+            ),
+            Text(
+              '$quantity',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: () => controller.increment(service),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummary(BuildContext context, NewOrderController controller) {
+    final totals = controller.totals;
+
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _summaryRow('Subtotal', totals.subtotal),
+            _summaryRow('Descuento', -totals.discount),
+            _summaryRow(
+              'Impuesto (${controller.settings.taxRate.toStringAsFixed(0)}%)',
+              totals.tax,
+            ),
+            const Divider(),
+            _summaryRow('Total', totals.total, bold: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, double value, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(
+            Formatters.currency(value),
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              fontSize: bold ? 16 : 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(
+    BuildContext context,
+    NewOrderController controller,
+  ) {
+    final totals = controller.totals;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: FilledButton.icon(
+          onPressed: _isSubmitting || !controller.hasSelection
+              ? null
+              : () => _submit(controller),
+          icon: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.check),
+          label: Text(
+            'Crear orden · ${Formatters.currency(totals.total)}',
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit(NewOrderController controller) async {
+    setState(() => _isSubmitting = true);
+    final result = await controller.submit();
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    switch (result) {
+      case Success<WashOrder>(:final value):
+        Navigator.pop(context, value);
+      case Failure<WashOrder>(:final error):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+    }
+  }
+}

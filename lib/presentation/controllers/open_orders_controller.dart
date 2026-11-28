@@ -1,0 +1,141 @@
+import '../../core/error/app_exception.dart';
+import '../../core/result/result.dart';
+import '../../core/utils/clock.dart';
+import '../../domain/entities/payment_method.dart';
+import '../../domain/entities/wash_order.dart';
+import '../../domain/usecases/cancel_order.dart';
+import '../../domain/usecases/complete_order.dart';
+import '../../domain/usecases/delete_order.dart';
+import '../../domain/usecases/get_business_settings.dart';
+import '../../domain/usecases/get_open_orders.dart';
+import '../../domain/usecases/start_order.dart';
+import 'base_controller.dart';
+
+/// Estado de la pantalla de órdenes abiertas.
+class OpenOrdersController extends BaseController {
+  OpenOrdersController({
+    required GetOpenOrders getOpenOrders,
+    required StartOrder startOrder,
+    required CompleteOrder completeOrder,
+    required CancelOrder cancelOrder,
+    required DeleteOrder deleteOrder,
+    required GetBusinessSettings getBusinessSettings,
+    Clock clock = systemClock,
+  })  : _getOpenOrders = getOpenOrders,
+        _startOrder = startOrder,
+        _completeOrder = completeOrder,
+        _cancelOrder = cancelOrder,
+        _deleteOrder = deleteOrder,
+        _getBusinessSettings = getBusinessSettings,
+        _clock = clock;
+
+  final GetOpenOrders _getOpenOrders;
+  final StartOrder _startOrder;
+  final CompleteOrder _completeOrder;
+  final CancelOrder _cancelOrder;
+  final DeleteOrder _deleteOrder;
+  final GetBusinessSettings _getBusinessSettings;
+  final Clock _clock;
+
+  List<WashOrder> _orders = [];
+  String _query = '';
+  double _taxRate = 0;
+
+  List<WashOrder> get orders => List.unmodifiable(_orders);
+
+  double get taxRate => _taxRate;
+
+  String get query => _query;
+
+  bool get isSearching => _query.trim().isNotEmpty;
+
+  List<WashOrder> get visibleOrders {
+    if (!isSearching) return orders;
+    return _orders.where((order) => order.matchesQuery(_query)).toList();
+  }
+
+  int get pendingCount =>
+      _orders.where((order) => order.status.isOpen).length;
+
+  double get openTotal =>
+      _orders.fold<double>(0, (sum, order) => sum + order.total);
+
+  Duration elapsedFor(WashOrder order) =>
+      _clock().difference(order.startedAt ?? order.createdAt);
+
+  Future<void> load() async {
+    beginLoad();
+    try {
+      _orders = await _getOpenOrders();
+      _taxRate = (await _getBusinessSettings()).taxRate;
+      if (isDisposed) return;
+      finishLoad();
+    } catch (_) {
+      failLoad('No se pudieron cargar las órdenes');
+    }
+  }
+
+  void search(String value) {
+    if (_query == value) return;
+    _query = value;
+    notify();
+  }
+
+  Future<Result<WashOrder>> start(WashOrder order) async {
+    final id = order.id;
+    if (id == null) {
+      return const Failure(
+        ValidationException('La orden no tiene identificador'),
+      );
+    }
+    final result = await _startOrder(id);
+    if (result.isSuccess) await load();
+    return result;
+  }
+
+  Future<Result<WashOrder>> complete(
+    WashOrder order, {
+    required PaymentMethod paymentMethod,
+    double discount = 0,
+    String notes = '',
+  }) async {
+    final id = order.id;
+    if (id == null) {
+      return const Failure(
+        ValidationException('La orden no tiene identificador'),
+      );
+    }
+    final result = await _completeOrder(
+      id: id,
+      paymentMethod: paymentMethod,
+      discount: discount,
+      notes: notes,
+    );
+    if (result.isSuccess) await load();
+    return result;
+  }
+
+  Future<Result<WashOrder>> cancel(WashOrder order) async {
+    final id = order.id;
+    if (id == null) {
+      return const Failure(
+        ValidationException('La orden no tiene identificador'),
+      );
+    }
+    final result = await _cancelOrder(id);
+    if (result.isSuccess) await load();
+    return result;
+  }
+
+  Future<Result<void>> delete(WashOrder order) async {
+    final id = order.id;
+    if (id == null) {
+      return const Failure(
+        ValidationException('La orden no se puede eliminar'),
+      );
+    }
+    final result = await _deleteOrder(id);
+    if (result.isSuccess) await load();
+    return result;
+  }
+}

@@ -6,6 +6,7 @@ import '../../data/local/parking_record_dao.dart';
 import '../../data/local/service_dao.dart';
 import '../../data/local/vehicle_category_dao.dart';
 import '../../data/local/vehicle_type_dao.dart';
+import '../../data/local/wash_order_dao.dart';
 import '../../data/repositories/backup_file_repository_impl.dart';
 import '../../data/repositories/business_settings_repository_impl.dart';
 import '../../data/repositories/cached_vehicle_type_repository.dart';
@@ -14,6 +15,7 @@ import '../../data/repositories/service_repository_impl.dart';
 import '../../data/repositories/theme_repository_impl.dart';
 import '../../data/repositories/vehicle_category_repository_impl.dart';
 import '../../data/repositories/vehicle_type_repository_impl.dart';
+import '../../data/repositories/wash_order_repository_impl.dart';
 import '../../domain/repositories/backup_file_repository.dart';
 import '../../domain/repositories/business_settings_repository.dart';
 import '../../domain/repositories/parking_repository.dart';
@@ -21,10 +23,16 @@ import '../../domain/repositories/service_repository.dart';
 import '../../domain/repositories/theme_repository.dart';
 import '../../domain/repositories/vehicle_category_repository.dart';
 import '../../domain/repositories/vehicle_type_repository.dart';
+import '../../domain/repositories/wash_order_repository.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/services/pricing_strategy.dart';
 import '../../domain/services/vehicle_type_guesser.dart';
 import '../../domain/usecases/clear_parking_records.dart';
+import '../../domain/usecases/cancel_order.dart';
+import '../../domain/usecases/clear_orders.dart';
+import '../../domain/usecases/complete_order.dart';
+import '../../domain/usecases/create_order.dart';
+import '../../domain/usecases/delete_order.dart';
 import '../../domain/usecases/delete_parking_record.dart';
 import '../../domain/usecases/delete_service.dart';
 import '../../domain/usecases/delete_vehicle_category.dart';
@@ -33,6 +41,9 @@ import '../../domain/usecases/export_backup.dart';
 import '../../domain/usecases/get_business_settings.dart';
 import '../../domain/usecases/get_dashboard.dart';
 import '../../domain/usecases/get_history.dart';
+import '../../domain/usecases/get_order_history.dart';
+import '../../domain/usecases/get_order_report.dart';
+import '../../domain/usecases/get_open_orders.dart';
 import '../../domain/usecases/get_report.dart';
 import '../../domain/usecases/get_services.dart';
 import '../../domain/usecases/get_vehicle_categories.dart';
@@ -44,6 +55,7 @@ import '../../domain/usecases/save_business_settings.dart';
 import '../../domain/usecases/save_service.dart';
 import '../../domain/usecases/save_vehicle_category.dart';
 import '../../domain/usecases/save_vehicle_type.dart';
+import '../../domain/usecases/start_order.dart';
 
 /// Composition root de la aplicación.
 ///
@@ -56,6 +68,7 @@ class AppDependencies {
     required this.vehicleTypeRepository,
     required this.vehicleCategoryRepository,
     required this.serviceRepository,
+    required this.washOrderRepository,
     required this.businessSettingsRepository,
     required this.themeRepository,
     required this.backupCodecs,
@@ -77,6 +90,7 @@ class AppDependencies {
         VehicleCategoryDao(database),
       ),
       serviceRepository: ServiceRepositoryImpl(ServiceDao(database)),
+      washOrderRepository: WashOrderRepositoryImpl(WashOrderDao(database)),
       businessSettingsRepository: BusinessSettingsRepositoryImpl(),
       themeRepository: ThemeRepositoryImpl(),
       backupCodecs: BackupCodecRegistry([
@@ -91,6 +105,7 @@ class AppDependencies {
   final VehicleTypeRepository vehicleTypeRepository;
   final VehicleCategoryRepository vehicleCategoryRepository;
   final ServiceRepository serviceRepository;
+  final WashOrderRepository washOrderRepository;
   final BusinessSettingsRepository businessSettingsRepository;
   final ThemeRepository themeRepository;
   final BackupCodecRegistry backupCodecs;
@@ -141,6 +156,48 @@ class AppDependencies {
 
   late final DeleteService deleteService = DeleteService(
     repository: serviceRepository,
+  );
+
+  late final GetOpenOrders getOpenOrders = GetOpenOrders(
+    repository: washOrderRepository,
+  );
+
+  late final GetOrderHistory getOrderHistory = GetOrderHistory(
+    repository: washOrderRepository,
+  );
+
+  late final GetOrderReport getOrderReport = GetOrderReport(
+    repository: washOrderRepository,
+  );
+
+  late final CreateOrder createOrder = CreateOrder(
+    orderRepository: washOrderRepository,
+    settingsRepository: businessSettingsRepository,
+    clock: _clock,
+  );
+
+  late final StartOrder startOrder = StartOrder(
+    repository: washOrderRepository,
+    clock: _clock,
+  );
+
+  late final CompleteOrder completeOrder = CompleteOrder(
+    repository: washOrderRepository,
+    settingsRepository: businessSettingsRepository,
+    clock: _clock,
+  );
+
+  late final CancelOrder cancelOrder = CancelOrder(
+    repository: washOrderRepository,
+    clock: _clock,
+  );
+
+  late final DeleteOrder deleteOrder = DeleteOrder(
+    repository: washOrderRepository,
+  );
+
+  late final ClearOrders clearOrders = ClearOrders(
+    repository: washOrderRepository,
   );
 
   late final GetBusinessSettings getBusinessSettings = GetBusinessSettings(

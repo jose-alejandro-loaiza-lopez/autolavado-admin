@@ -1,0 +1,91 @@
+import '../../core/error/app_exception.dart';
+import '../../core/result/result.dart';
+import '../../core/utils/clock.dart';
+import '../entities/order_status.dart';
+import '../entities/wash_order.dart';
+import '../entities/wash_order_item.dart';
+import '../repositories/business_settings_repository.dart';
+import '../repositories/wash_order_repository.dart';
+
+/// Crea una nueva orden de lavado.
+///
+/// Calcula el ticket y los totales con el impuesto configurado por el negocio.
+class CreateOrder {
+  CreateOrder({
+    required WashOrderRepository orderRepository,
+    required BusinessSettingsRepository settingsRepository,
+    Clock clock = systemClock,
+  })  : _orderRepository = orderRepository,
+        _settingsRepository = settingsRepository,
+        _clock = clock;
+
+  final WashOrderRepository _orderRepository;
+  final BusinessSettingsRepository _settingsRepository;
+  final Clock _clock;
+
+  Future<Result<WashOrder>> call({
+    required List<WashOrderItem> items,
+    String customerName = '',
+    String plate = '',
+    int? categoryId,
+    String notes = '',
+    double discount = 0,
+  }) async {
+    final validItems = items
+        .where((item) => item.serviceName.trim().isNotEmpty && item.quantity > 0)
+        .toList();
+
+    if (validItems.isEmpty) {
+      return const Failure(
+        ValidationException('Seleccione al menos un servicio'),
+      );
+    }
+    if (customerName.trim().isEmpty && plate.trim().isEmpty) {
+      return const Failure(
+        ValidationException('Ingrese el cliente o la placa'),
+      );
+    }
+    if (validItems.any((item) => item.unitPrice < 0)) {
+      return const Failure(ValidationException('Precio inválido'));
+    }
+
+    try {
+      final settings = await _settingsRepository.get();
+      final totals = WashOrder.calculateTotals(
+        items: validItems,
+        discount: discount,
+        taxRate: settings.taxRate,
+      );
+      final now = _clock();
+      final nextNumber = await _nextTicketNumber(settings.ticketPrefix);
+
+      final order = WashOrder(
+        ticketNumber: nextNumber,
+        customerName: customerName.trim(),
+        plate: plate.trim().toUpperCase(),
+        categoryId: categoryId,
+        status: OrderStatus.pending,
+        createdAt: now,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        tax: totals.tax,
+        total: totals.total,
+        notes: notes.trim(),
+        items: validItems,
+      );
+
+      final id = await _orderRepository.add(order);
+      return Success(order.copyWith(id: id));
+    } on AppException catch (error) {
+      return Failure(error);
+    } catch (_) {
+      return const Failure(StorageException('No se pudo crear la orden'));
+    }
+  }
+
+  Future<String> _nextTicketNumber(String prefix) async {
+    final existing = await _orderRepository.getAll();
+    final safePrefix = prefix.trim().isEmpty ? 'AL' : prefix.trim();
+    return '$safePrefix-${(existing.length + 1).toString().padLeft(4, '0')}';
+  }
+}

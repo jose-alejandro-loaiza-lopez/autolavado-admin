@@ -28,6 +28,7 @@ class AppDatabase {
     await _createVehicleTypesTable(db);
     await _createParkingRecordsTable(db);
     await _createCatalogTables(db);
+    await _createOrderTables(db);
     await _seedDefaultVehicleTypes(db);
     await _seedDefaultCatalog(db);
   }
@@ -57,6 +58,9 @@ class AppDatabase {
     if (oldVersion < 3) {
       await _createCatalogTables(db);
       await _seedDefaultCatalog(db);
+    }
+    if (oldVersion < 4) {
+      await _createOrderTables(db);
     }
   }
 
@@ -120,6 +124,40 @@ class AppDatabase {
         UNIQUE (service_id, category_id),
         FOREIGN KEY (service_id) REFERENCES services(id),
         FOREIGN KEY (category_id) REFERENCES vehicle_categories(id)
+      )
+    ''');
+  }
+
+  Future<void> _createOrderTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE wash_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_number TEXT NOT NULL,
+        customer_name TEXT NOT NULL DEFAULT '',
+        plate TEXT NOT NULL DEFAULT '',
+        category_id INTEGER,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        completed_at TEXT,
+        subtotal REAL NOT NULL DEFAULT 0,
+        discount REAL NOT NULL DEFAULT 0,
+        tax REAL NOT NULL DEFAULT 0,
+        total REAL NOT NULL DEFAULT 0,
+        payment_method TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        FOREIGN KEY (category_id) REFERENCES vehicle_categories(id)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE wash_order_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL,
+        service_id INTEGER,
+        service_name TEXT NOT NULL,
+        unit_price REAL NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (order_id) REFERENCES wash_orders(id)
       )
     ''');
   }

@@ -6,6 +6,7 @@ import 'package:autolavado_admin/domain/entities/pricing_type.dart';
 import 'package:autolavado_admin/domain/entities/service.dart';
 import 'package:autolavado_admin/domain/entities/vehicle_category.dart';
 import 'package:autolavado_admin/domain/entities/vehicle_type.dart';
+import 'package:autolavado_admin/domain/entities/wash_order.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 
 import '../fakes/fake_backup_file_repository.dart';
@@ -15,6 +16,7 @@ import '../fakes/fake_service_repository.dart';
 import '../fakes/fake_theme_repository.dart';
 import '../fakes/fake_vehicle_category_repository.dart';
 import '../fakes/fake_vehicle_type_repository.dart';
+import '../fakes/fake_wash_order_repository.dart';
 
 /// Agrupa los dobles y las dependencias ya cableadas para las pruebas.
 class TestHarness {
@@ -23,6 +25,7 @@ class TestHarness {
     List<VehicleType> types = const [],
     List<VehicleCategory> categories = const [],
     List<Service> services = const [],
+    List<WashOrder> orders = const [],
     DateTime? now,
   })  : parking = FakeParkingRepository(records: records),
         vehicleTypes = FakeVehicleTypeRepository(types: types),
@@ -30,6 +33,7 @@ class TestHarness {
           categories: categories,
         ),
         services = FakeServiceRepository(services: services),
+        washOrders = FakeWashOrderRepository(orders: orders),
         businessSettings = FakeBusinessSettingsRepository(),
         theme = FakeThemeRepository(),
         backupFiles = FakeBackupFileRepository(),
@@ -39,6 +43,7 @@ class TestHarness {
       vehicleTypeRepository: vehicleTypes,
       vehicleCategoryRepository: vehicleCategories,
       serviceRepository: this.services,
+      washOrderRepository: washOrders,
       businessSettingsRepository: businessSettings,
       themeRepository: theme,
       backupCodecs: BackupCodecRegistry([
@@ -54,6 +59,7 @@ class TestHarness {
   final FakeVehicleTypeRepository vehicleTypes;
   final FakeVehicleCategoryRepository vehicleCategories;
   final FakeServiceRepository services;
+  final FakeWashOrderRepository washOrders;
   final FakeBusinessSettingsRepository businessSettings;
   final FakeThemeRepository theme;
   final FakeBackupFileRepository backupFiles;

@@ -3,34 +3,46 @@ import '../../data/backup/csv_backup_codec.dart';
 import '../../data/backup/json_backup_codec.dart';
 import '../../data/local/app_database.dart';
 import '../../data/local/parking_record_dao.dart';
+import '../../data/local/service_dao.dart';
+import '../../data/local/vehicle_category_dao.dart';
 import '../../data/local/vehicle_type_dao.dart';
 import '../../data/repositories/backup_file_repository_impl.dart';
 import '../../data/repositories/business_settings_repository_impl.dart';
 import '../../data/repositories/cached_vehicle_type_repository.dart';
 import '../../data/repositories/parking_repository_impl.dart';
+import '../../data/repositories/service_repository_impl.dart';
 import '../../data/repositories/theme_repository_impl.dart';
+import '../../data/repositories/vehicle_category_repository_impl.dart';
 import '../../data/repositories/vehicle_type_repository_impl.dart';
 import '../../domain/repositories/backup_file_repository.dart';
 import '../../domain/repositories/business_settings_repository.dart';
 import '../../domain/repositories/parking_repository.dart';
+import '../../domain/repositories/service_repository.dart';
 import '../../domain/repositories/theme_repository.dart';
+import '../../domain/repositories/vehicle_category_repository.dart';
 import '../../domain/repositories/vehicle_type_repository.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/services/pricing_strategy.dart';
 import '../../domain/services/vehicle_type_guesser.dart';
 import '../../domain/usecases/clear_parking_records.dart';
 import '../../domain/usecases/delete_parking_record.dart';
+import '../../domain/usecases/delete_service.dart';
+import '../../domain/usecases/delete_vehicle_category.dart';
 import '../../domain/usecases/delete_vehicle_type.dart';
 import '../../domain/usecases/export_backup.dart';
-import '../../domain/usecases/get_dashboard.dart';
 import '../../domain/usecases/get_business_settings.dart';
+import '../../domain/usecases/get_dashboard.dart';
 import '../../domain/usecases/get_history.dart';
 import '../../domain/usecases/get_report.dart';
+import '../../domain/usecases/get_services.dart';
+import '../../domain/usecases/get_vehicle_categories.dart';
 import '../../domain/usecases/get_vehicle_types.dart';
 import '../../domain/usecases/import_backup.dart';
 import '../../domain/usecases/process_check_out.dart';
 import '../../domain/usecases/register_check_in.dart';
 import '../../domain/usecases/save_business_settings.dart';
+import '../../domain/usecases/save_service.dart';
+import '../../domain/usecases/save_vehicle_category.dart';
 import '../../domain/usecases/save_vehicle_type.dart';
 
 /// Composition root de la aplicación.
@@ -42,6 +54,8 @@ class AppDependencies {
   AppDependencies({
     required this.parkingRepository,
     required this.vehicleTypeRepository,
+    required this.vehicleCategoryRepository,
+    required this.serviceRepository,
     required this.businessSettingsRepository,
     required this.themeRepository,
     required this.backupCodecs,
@@ -59,6 +73,10 @@ class AppDependencies {
       vehicleTypeRepository: CachedVehicleTypeRepository(
         VehicleTypeRepositoryImpl(VehicleTypeDao(database)),
       ),
+      vehicleCategoryRepository: VehicleCategoryRepositoryImpl(
+        VehicleCategoryDao(database),
+      ),
+      serviceRepository: ServiceRepositoryImpl(ServiceDao(database)),
       businessSettingsRepository: BusinessSettingsRepositoryImpl(),
       themeRepository: ThemeRepositoryImpl(),
       backupCodecs: BackupCodecRegistry([
@@ -71,6 +89,8 @@ class AppDependencies {
 
   final ParkingRepository parkingRepository;
   final VehicleTypeRepository vehicleTypeRepository;
+  final VehicleCategoryRepository vehicleCategoryRepository;
+  final ServiceRepository serviceRepository;
   final BusinessSettingsRepository businessSettingsRepository;
   final ThemeRepository themeRepository;
   final BackupCodecRegistry backupCodecs;
@@ -98,6 +118,29 @@ class AppDependencies {
 
   late final GetVehicleTypes getVehicleTypes = GetVehicleTypes(
     vehicleTypeRepository: vehicleTypeRepository,
+  );
+
+  late final GetVehicleCategories getVehicleCategories = GetVehicleCategories(
+    repository: vehicleCategoryRepository,
+  );
+
+  late final SaveVehicleCategory saveVehicleCategory = SaveVehicleCategory(
+    repository: vehicleCategoryRepository,
+  );
+
+  late final DeleteVehicleCategory deleteVehicleCategory =
+      DeleteVehicleCategory(repository: vehicleCategoryRepository);
+
+  late final GetServices getServices = GetServices(
+    repository: serviceRepository,
+  );
+
+  late final SaveService saveService = SaveService(
+    repository: serviceRepository,
+  );
+
+  late final DeleteService deleteService = DeleteService(
+    repository: serviceRepository,
   );
 
   late final GetBusinessSettings getBusinessSettings = GetBusinessSettings(

@@ -6,7 +6,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
 
   static const String dbName = 'autolavado_admin.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   static const String themePreferenceKey = 'themeMode';
   static const String currencySymbol = r'$';
@@ -20,5 +20,46 @@ class AppConstants {
     (name: 'Bicicleta', pricingType: 'flat_rate', price: 2000),
     (name: 'Moto', pricingType: 'per_hour', price: 3000),
     (name: 'Carro', pricingType: 'per_hour', price: 5000),
+  ];
+
+  /// Categorías de vehículo iniciales del catálogo de autolavado.
+  static const List<String> defaultVehicleCategories = [
+    'Moto',
+    'Automóvil',
+    'Camioneta',
+  ];
+
+  /// Servicios iniciales. El negocio puede editarlos o eliminarlos.
+  static const List<
+      ({
+        String name,
+        String description,
+        double basePrice,
+        int durationMinutes,
+      })> defaultServices = [
+    (
+      name: 'Lavado básico',
+      description: 'Lavado exterior y secado',
+      basePrice: 8000,
+      durationMinutes: 30,
+    ),
+    (
+      name: 'Lavado completo',
+      description: 'Exterior, aspirado y brillo',
+      basePrice: 15000,
+      durationMinutes: 60,
+    ),
+    (
+      name: 'Aspirado',
+      description: 'Aspirado interior de tapicería',
+      basePrice: 5000,
+      durationMinutes: 20,
+    ),
+    (
+      name: 'Lavado de motor',
+      description: 'Desengrase y limpieza de motor',
+      basePrice: 12000,
+      durationMinutes: 40,
+    ),
   ];
 }

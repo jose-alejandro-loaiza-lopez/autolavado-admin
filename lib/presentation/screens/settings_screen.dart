@@ -10,6 +10,8 @@ import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../widgets/section_card.dart';
 import 'business_settings_screen.dart';
+import 'services_screen.dart';
+import 'vehicle_categories_screen.dart';
 import 'vehicle_types_screen.dart';
 
 /// Configuración: tipos de vehículo, tema, respaldos y borrado.
@@ -93,6 +95,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => const BusinessSettingsScreen(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Servicios',
+            icon: Icons.local_car_wash,
+            description: 'Catálogo de servicios, precios y duración',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ServicesScreen(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Categorías de vehículo',
+            icon: Icons.category,
+            description: 'Tipos de vehículo para asignar precios',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const VehicleCategoriesScreen(),
               ),
             ),
           ),

@@ -27,7 +27,9 @@ class AppDatabase {
   Future<void> _onCreate(Database db, int version) async {
     await _createVehicleTypesTable(db);
     await _createParkingRecordsTable(db);
+    await _createCatalogTables(db);
     await _seedDefaultVehicleTypes(db);
+    await _seedDefaultCatalog(db);
   }
 
   Future<void> _onUpgrade(
@@ -51,6 +53,10 @@ class AppDatabase {
         FROM parking_records_old
       ''');
       await db.execute('DROP TABLE parking_records_old');
+    }
+    if (oldVersion < 3) {
+      await _createCatalogTables(db);
+      await _seedDefaultCatalog(db);
     }
   }
 
@@ -84,6 +90,40 @@ class AppDatabase {
     ''');
   }
 
+  Future<void> _createCatalogTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE vehicle_categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE services (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        base_price REAL NOT NULL,
+        duration_minutes INTEGER NOT NULL DEFAULT 30,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        color_value INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE service_prices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_id INTEGER NOT NULL,
+        category_id INTEGER NOT NULL,
+        price REAL NOT NULL,
+        UNIQUE (service_id, category_id),
+        FOREIGN KEY (service_id) REFERENCES services(id),
+        FOREIGN KEY (category_id) REFERENCES vehicle_categories(id)
+      )
+    ''');
+  }
+
   Future<void> _seedDefaultVehicleTypes(Database db) async {
     final batch = db.batch();
     for (final type in AppConstants.defaultVehicleTypes) {
@@ -96,5 +136,33 @@ class AppDatabase {
       });
     }
     await batch.commit(noResult: true);
+  }
+
+  Future<void> _seedDefaultCatalog(Database db) async {
+    final categoryBatch = db.batch();
+    for (var index = 0;
+        index < AppConstants.defaultVehicleCategories.length;
+        index++) {
+      categoryBatch.insert('vehicle_categories', {
+        'name': AppConstants.defaultVehicleCategories[index],
+        'is_active': 1,
+        'sort_order': index,
+      });
+    }
+    await categoryBatch.commit(noResult: true);
+
+    final serviceBatch = db.batch();
+    for (var index = 0; index < AppConstants.defaultServices.length; index++) {
+      final service = AppConstants.defaultServices[index];
+      serviceBatch.insert('services', {
+        'name': service.name,
+        'description': service.description,
+        'base_price': service.basePrice,
+        'duration_minutes': service.durationMinutes,
+        'is_active': 1,
+        'sort_order': index,
+      });
+    }
+    await serviceBatch.commit(noResult: true);
   }
 }

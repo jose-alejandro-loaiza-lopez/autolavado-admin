@@ -1,74 +1,74 @@
 # Autolavado Admin
 
-Aplicación móvil Flutter para la administración de un autolavado. Parte de la
-base de **Parking Admin** (misma arquitectura, persistencia local y respaldos),
-por lo que la funcionalidad actual todavía refleja el dominio de parqueadero:
-ingreso y salida de vehículos, cobro por tipo, facturas y reportes.
-
-> **Estado:** repositorio nuevo creado a partir de Parking Admin. El siguiente
-> paso es adaptar el dominio al autolavado (servicios, paquetes, insumos y
-> turnos), manteniendo las capas `core` / `domain` / `data` / `presentation`.
+Aplicación móvil Flutter para administrar un autolavado: órdenes de lavado,
+catálogo de servicios con precios por tipo de vehículo, cobro, historial y
+reportes. El modelo de negocio es configurable por el dueño, de modo que puede
+adaptarse a otros negocios de servicios sin cambiar el código.
 
 Funciona **100% offline**: toda la información se guarda localmente en una base
 de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 
 ## Características
 
-### Activos (pantalla principal)
-- Panel con métricas del día: vehículos activos, completados hoy e ingreso del día.
-- Lista de vehículos actualmente estacionados con el tiempo transcurrido en vivo.
-- Búsqueda por placa, conductor o cédula.
-- Botón **Registrar ingreso** y acceso directo a procesar la salida tocando un vehículo.
+### Órdenes abiertas (pantalla principal)
+- Panel con las órdenes pendientes y en proceso.
+- Tiempo transcurrido y total estimado de cada orden.
+- Acciones para iniciar el lavado, cobrar o cancelar una orden.
+- Acceso directo a crear una **nueva orden**.
 
-### Registrar ingreso (check-in)
-- Selección del tipo de vehículo (con opción de crear uno nuevo al vuelo).
-- Datos del conductor: nombre (obligatorio), cédula y placa opcionales.
+### Nueva orden
+- Selección de la categoría de vehículo (Moto, Automóvil, Camioneta...).
+- Datos del cliente y placa (basta con uno de los dos).
+- Selección de uno o más servicios con su precio según la categoría.
+- Descuento, impuesto configurado, notas y total estimado en vivo.
+- Generación automática del número de ticket con el prefijo del negocio.
 
-### Procesar salida (check-out)
-- Calcula el valor a pagar automáticamente según el tipo de cobro del vehículo.
-- Muestra el resumen y genera una **factura**.
+### Cobro
+- Confirmación de servicios y totales.
+- Aplicación de descuento e impuesto.
+- Selección del método de pago (efectivo, tarjeta, transferencia u otro).
+- Generación de la factura y cierre de la orden.
 
 ### Historial
-- Lista de registros filtrada por rango de fechas (por defecto, el día actual).
-- Búsqueda por texto.
-- Ver la factura de un registro y eliminarlo.
+- Órdenes filtradas por rango de fechas.
+- Búsqueda por ticket, cliente o placa.
+- Consulta de la factura y eliminación de órdenes.
 
 ### Reportes
 - Rango de fechas configurable (por defecto, el mes actual).
-- Ingresos totales y número de vehículos atendidos.
-- Desglose de ingresos y cantidad por tipo de vehículo.
+- Ingresos totales, número de órdenes y ticket promedio.
+- Desglose por servicio, categoría de vehículo y método de pago.
 
 ### Configuración (Ajustes)
-- **Tipos de vehículo**: administrar tipos y tarifas (crear, editar, eliminar).
+- **Datos del negocio**: nombre, dirección, teléfono, moneda, decimales,
+  impuesto y prefijo de factura.
+- **Servicios**: catálogo con precio base, duración, color y precios
+  específicos por categoría.
+- **Categorías de vehículo**: crear, editar y eliminar.
 - **Tema**: claro u oscuro (se recuerda entre sesiones).
-- **Exportar respaldo**: en JSON (recomendado) o CSV, con todo el historial o un rango personalizado; comparte el archivo.
-- **Importar respaldo**: restaura datos desde JSON o CSV antiguo sin duplicar registros existentes.
-- **Borrar todos los registros**: requiere escribir `confirmar` para confirmar.
+- **Exportar respaldo**: JSON (recomendado) o CSV, con todo el historial o un
+  rango personalizado; comparte el archivo.
+- **Importar respaldo**: restaura configuración, catálogo y órdenes desde JSON o
+  CSV sin duplicar datos existentes.
+- **Borrar todo el historial**: requiere escribir `confirmar`.
 
-## Tipos de cobro
+## Modelo de negocio configurable
 
-Cada tipo de vehículo define cómo se calcula el valor:
+- Cada **servicio** tiene un precio base y puede definir un precio distinto por
+  **categoría de vehículo**. Si no hay precio específico se usa el base.
+- El **impuesto**, la **moneda** y el **prefijo de ticket** se configuran desde
+  la aplicación.
+- Las órdenes guardan una **instantánea** del nombre y precio de cada servicio,
+  por lo que editar el catálogo no altera el historial.
+- Los servicios y categorías se pueden crear, editar, desactivar o eliminar.
 
-| Tipo de cobro | `pricing_type` | Cálculo |
-| --- | --- | --- |
-| Por hora | `per_hour` | Horas redondeadas hacia arriba × tarifa |
-| Por minuto | `per_minute` | Minutos transcurridos × tarifa |
-| Por día | `per_day` | Días redondeados hacia arriba × tarifa |
-| Tarifa única | `flat_rate` | Tarifa fija, sin importar el tiempo |
-
-### Tipos de vehículo por defecto
-
-| Nombre | Cobro | Tarifa |
-| --- | --- | --- |
-| Bicicleta | Tarifa única | $2.000 |
-| Moto | Por hora | $3.000 |
-| Carro | Por hora | $5.000 |
-
-Los valores monetarios se formatean en pesos colombianos (`es_CO`, sin decimales).
+Los valores iniciales (categorías y servicios) son solo una sugerencia: el dueño
+puede reemplazarlos por completo.
 
 ## Requisitos
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) `3.47` o superior (Dart `^3.12.2`).
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) `3.47` o superior
+  (Dart `^3.12.2`).
 - Android Studio / SDK de Android para ejecutar en un dispositivo o emulador.
 
 ## Instalación y uso
@@ -96,23 +96,23 @@ dominio:
 | --- | --- |
 | `core` | Utilidades transversales: constantes, errores tipados, `Result<T>`, reloj, formateadores, temas y composición de dependencias. |
 | `domain` | Entidades inmutables, contratos de repositorio, servicios de negocio y casos de uso. No conoce Flutter ni SQLite. |
-| `data` | Implementaciones de los contratos: SQLite, mappers, adaptador CSV y decorador de caché. |
+| `data` | Implementaciones de los contratos: SQLite, mappers y codecs de respaldo. |
 | `presentation` | Controladores (`ChangeNotifier`), pantallas y widgets. Solo hablan con casos de uso. |
 
 Patrones aplicados:
 
-- **Repository**: el dominio depende de interfaces; `data` provee las implementaciones.
-- **Use Case / Interactor**: una clase por operación (`RegisterCheckIn`, `ProcessCheckOut`, `GetDashboard`, `GetReport`, etc.).
-- **Strategy + Factory**: cada forma de cobro encapsula su fórmula (`PerHour`, `PerMinute`, `PerDay`, `FlatRate`) y la fábrica resuelve la estrategia.
-- **MVVM / Observer**: controladores con `ChangeNotifier` expuestos a las pantallas con `ListenableBuilder`.
-- **Composition Root + InheritedWidget**: `AppDependencies` cablea todo y `AppScope` lo entrega al árbol de widgets.
-- **Decorator**: `CachedVehicleTypeRepository` mantiene el catálogo en memoria y lo invalida al escribir.
-- **Adapter**: los codecs JSON y CSV aíslan el formato de respaldo del resto de la aplicación; un registro de codecs detecta el formato al importar.
-
-Optimización de lecturas: el panel carga activos, catálogo y totales del día en
-paralelo; el reporte usa una sola consulta agregada; el historial lee registros y
-catálogo en paralelo; la importación reutiliza el catálogo con una sola lectura y
-hace inserciones en lote. La búsqueda y el filtrado se resuelven en memoria.
+- **Repository**: el dominio depende de interfaces; `data` provee las
+  implementaciones.
+- **Use Case / Interactor**: una clase por operación (`CreateOrder`,
+  `StartOrder`, `CompleteOrder`, `GetOrderReport`, `ExportBackup`, etc.).
+- **MVVM / Observer**: controladores con `ChangeNotifier` expuestos a las
+  pantallas con `ListenableBuilder`.
+- **Composition Root + InheritedWidget**: `AppDependencies` cablea todo y
+  `AppScope` lo entrega al árbol de widgets.
+- **Adapter + Registry**: los codecs JSON y CSV aíslan el formato de respaldo;
+  un registro detecta el formato automáticamente al importar.
+- **Snapshot**: los ítems de una orden copian nombre y precio del servicio para
+  preservar el historial.
 
 ## Estructura del proyecto
 
@@ -121,7 +121,7 @@ lib/
 ├── main.dart                        # Punto de entrada y arranque de la app
 ├── app.dart                         # MaterialApp, tema y navegación principal
 ├── core/
-│   ├── constants/app_constants.dart # Nombre, versión de BD y tipos por defecto
+│   ├── constants/app_constants.dart # Nombre, versión de BD y catálogo inicial
 │   ├── di/app_dependencies.dart     # Composition root: repositorios y casos de uso
 │   ├── di/app_scope.dart            # Acceso a las dependencias desde los widgets
 │   ├── error/app_exception.dart     # Jerarquía de errores tipados
@@ -129,15 +129,15 @@ lib/
 │   ├── theme/app_theme.dart         # Temas claro y oscuro
 │   └── utils/                       # Clock y formateadores de moneda/fecha/duración
 ├── domain/
-│   ├── entities/                    # Modelos inmutables del negocio
+│   ├── entities/                    # Configuración, catálogo, órdenes y estados
 │   ├── repositories/                # Contratos de persistencia
-│   ├── services/                    # Precios (Strategy + Factory) y heurística de tipo
+│   ├── services/                    # Codecs de respaldo
 │   └── usecases/                    # Un caso de uso por operación
 ├── data/
 │   ├── local/                       # AppDatabase y DAOs SQLite
 │   ├── mappers/                     # Conversión entidad ↔ fila
-│   ├── repositories/                # Implementaciones y decorador de caché
-│   └── backup/                      # Codecs JSON y CSV (compatibilidad)
+│   ├── repositories/                # Implementaciones concretas
+│   └── backup/                      # Codecs JSON y CSV
 └── presentation/
     ├── controllers/                 # ChangeNotifier por pantalla
     ├── screens/                     # Pantallas de la aplicación
@@ -153,24 +153,23 @@ Las pruebas usan dobles escritos a mano (sin paquetes de mocking) y un
 ```
 test/
 ├── core/            # Formateadores
-├── data/            # Mappers, codec CSV y caché
-├── domain/          # Entidades, servicios y casos de uso
+├── data/            # Mappers y codecs JSON/CSV
+├── domain/          # Casos de uso de órdenes y respaldos
 ├── presentation/    # Controladores
-├── widget/          # Pantallas y navegación
+├── widget/          # Arranque y navegación
 ├── fakes/           # Repositorios falsos en memoria
 └── support/         # TestHarness con dependencias cableadas
 ```
 
-Cubren, entre otros: cálculo de tarifas, detección de tipo por placa, registro de
-ingreso, procesamiento de salida, panel, historial, reportes, exportación e
-importación de respaldos, caché del catálogo, mapeo de filas y los flujos
-principales de la interfaz.
+Cubren, entre otros: cálculo de totales con impuesto, ciclo de vida de la orden,
+reportes agrupados, exportación e importación de respaldos en ambos formatos,
+mapeo de filas y navegación principal.
 
 ## Ícono de la aplicación
 
 El ícono se genera con `flutter_launcher_icons` a partir de
-`assets/icon/app_icon.png` (1024×1024). Para cambiarlo, reemplaza esa imagen y
-ejecuta:
+`assets/icon/app_icon.png` (1024×1024). El ícono actual es provisional; para
+cambiarlo, reemplaza esa imagen y ejecuta:
 
 ```bash
 dart run flutter_launcher_icons
@@ -178,11 +177,20 @@ dart run flutter_launcher_icons
 
 ## Base de datos
 
-SQLite con dos tablas (versión de esquema `2`):
+SQLite con esquema versión `5`:
 
-- `vehicle_types`: `id`, `name`, `pricing_type`, `price`, `is_custom`, `is_default`.
-- `parking_records`: `id`, `vehicle_type_id`, `plate`, `person_name`, `cedula`,
-  `check_in`, `check_out`, `total_amount`, `is_active`.
+- `vehicle_categories`: `id`, `name`, `is_active`, `sort_order`.
+- `services`: `id`, `name`, `description`, `base_price`, `duration_minutes`,
+  `is_active`, `sort_order`, `color_value`.
+- `service_prices`: `id`, `service_id`, `category_id`, `price`.
+- `wash_orders`: `id`, `ticket_number`, `customer_name`, `plate`, `category_id`,
+  `status`, `created_at`, `started_at`, `completed_at`, `subtotal`, `discount`,
+  `tax`, `total`, `payment_method`, `notes`.
+- `wash_order_items`: `id`, `order_id`, `service_id`, `service_name`,
+  `unit_price`, `quantity`.
+
+Las tablas heredadas de parqueadero (`parking_records`, `vehicle_types`) se
+eliminan automáticamente al actualizar desde versiones anteriores.
 
 ## Respaldos
 
@@ -193,20 +201,22 @@ Al exportar se puede elegir entre dos formatos:
   ```json
   {
     "format": "autolavado_admin_backup",
-    "schemaVersion": 2,
-    "exportedAt": "2026-11-26T10:00:00.000",
-    "vehicleTypes": [],
-    "records": []
+    "schemaVersion": 3,
+    "exportedAt": "2026-11-28T10:00:00.000",
+    "settings": {},
+    "categories": [],
+    "services": [],
+    "prices": [],
+    "orders": []
   }
   ```
 
-- **CSV**: formato legible en hojas de cálculo, compatible con los respaldos de
-  versiones anteriores.
+- **CSV**: formato legible en hojas de cálculo, con secciones para configuración,
+  categorías, servicios, precios, órdenes e ítems.
 
-Al importar, el formato se detecta automáticamente por el contenido, por lo que
-siguen siendo válidos los archivos CSV exportados antes de este cambio. En ambos
-casos la importación reutiliza los tipos de vehículo existentes por nombre y
-evita duplicar registros.
+Al importar, el formato se detecta automáticamente por el contenido. La
+importación reutiliza categorías y servicios existentes por nombre, remapea los
+identificadores y evita duplicar órdenes.
 
 ## Dependencias principales
 
@@ -215,11 +225,11 @@ evita duplicar registros.
 | `sqflite` | Base de datos SQLite local |
 | `material_ui` | Biblioteca de Material Design 3 |
 | `path_provider` | Rutas de almacenamiento del dispositivo |
-| `shared_preferences` | Persistencia de preferencias (tema) |
+| `shared_preferences` | Persistencia de preferencias (tema y negocio) |
 | `intl` | Formato de moneda y fechas |
 | `csv` | Codificación/decodificación de respaldos |
-| `share_plus` | Compartir el archivo CSV exportado |
-| `file_picker` | Seleccionar el archivo CSV a importar |
+| `share_plus` | Compartir el archivo exportado |
+| `file_picker` | Seleccionar el archivo a importar |
 | `flutter_launcher_icons` (dev) | Generar los íconos de la app |
 
 ## Licencia

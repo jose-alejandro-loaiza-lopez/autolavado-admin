@@ -2,7 +2,7 @@ import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
 import '../../domain/repositories/backup_file_repository.dart';
 import '../../domain/services/backup_codec.dart';
-import '../../domain/usecases/clear_parking_records.dart';
+import '../../domain/usecases/clear_orders.dart';
 import '../../domain/usecases/export_backup.dart';
 import '../../domain/usecases/import_backup.dart';
 import 'base_controller.dart';
@@ -12,16 +12,16 @@ class SettingsController extends BaseController {
   SettingsController({
     required ExportBackup exportBackup,
     required ImportBackup importBackup,
-    required ClearParkingRecords clearParkingRecords,
+    required ClearOrders clearOrders,
     required BackupFileRepository backupFileRepository,
   })  : _exportBackup = exportBackup,
         _importBackup = importBackup,
-        _clearParkingRecords = clearParkingRecords,
+        _clearOrders = clearOrders,
         _backupFiles = backupFileRepository;
 
   final ExportBackup _exportBackup;
   final ImportBackup _importBackup;
-  final ClearParkingRecords _clearParkingRecords;
+  final ClearOrders _clearOrders;
   final BackupFileRepository _backupFiles;
 
   bool _isBusy = false;
@@ -51,7 +51,7 @@ class SettingsController extends BaseController {
         try {
           await _backupFiles.shareBackupFile(
             value,
-            'parking_backup_${DateTime.now().millisecondsSinceEpoch}'
+            'autolavado_backup_${DateTime.now().millisecondsSinceEpoch}'
             '.${format.extension}',
           );
           response = const Success('Archivo exportado correctamente');
@@ -92,8 +92,5 @@ class SettingsController extends BaseController {
     }
   }
 
-  Future<Result<void>> clearAllRecords() async {
-    final result = await _clearParkingRecords();
-    return result;
-  }
+  Future<Result<void>> clearAllOrders() => _clearOrders();
 }

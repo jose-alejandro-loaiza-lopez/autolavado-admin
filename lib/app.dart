@@ -9,8 +9,8 @@ import '../presentation/screens/home_shell.dart';
 import '../presentation/theme/theme_mode_mapper.dart';
 
 /// Raíz de la aplicación.
-class ParkingApp extends StatelessWidget {
-  const ParkingApp({
+class AutolavadoApp extends StatelessWidget {
+  const AutolavadoApp({
     super.key,
     required this.dependencies,
     required this.themeController,

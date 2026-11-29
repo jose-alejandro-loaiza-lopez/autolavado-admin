@@ -12,9 +12,8 @@ import '../widgets/section_card.dart';
 import 'business_settings_screen.dart';
 import 'services_screen.dart';
 import 'vehicle_categories_screen.dart';
-import 'vehicle_types_screen.dart';
 
-/// Configuración: tipos de vehículo, tema, respaldos y borrado.
+/// Configuración: negocio, catálogo, tema, respaldos y borrado.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -48,7 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _controller = SettingsController(
         exportBackup: dependencies.exportBackup,
         importBackup: dependencies.importBackup,
-        clearParkingRecords: dependencies.clearParkingRecords,
+        clearOrders: dependencies.clearOrders,
         backupFileRepository: dependencies.backupFileRepository,
       );
       _ownsController = true;
@@ -121,37 +120,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          SectionCard(
-            title: 'Tipos de vehículo',
-            icon: Icons.directions_car,
-            description: 'Administrar tarifas y tipos de vehículos',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const VehicleTypesScreen(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           _buildThemeToggle(),
           const SizedBox(height: 12),
           SectionCard(
             title: 'Exportar respaldo',
             icon: Icons.file_upload,
-            description: 'Exportar historial en JSON o CSV',
+            description: 'Exportar configuración, catálogo e historial',
             onTap: () => _exportBackup(controller),
           ),
           const SizedBox(height: 12),
           SectionCard(
             title: 'Importar respaldo',
             icon: Icons.file_download,
-            description: 'Restaurar datos desde archivo JSON o CSV',
+            description: 'Restaurar datos desde un archivo JSON o CSV',
             onTap: () => _importBackup(controller),
           ),
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Borrar todos los registros',
+            title: 'Borrar todo el historial',
             icon: Icons.delete_sweep,
-            description: 'Eliminar todo el historial de parqueadero',
+            description: 'Eliminar todas las órdenes registradas',
             onTap: () => _clearAllData(controller),
           ),
           const SizedBox(height: 24),
@@ -166,7 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Aplicación local para administración de parqueadero',
+                    'Aplicación local para administración de autolavado',
                     style: Theme.of(context).textTheme.bodySmall,
                     textAlign: TextAlign.center,
                   ),
@@ -236,8 +224,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Importar respaldo'),
         content: const Text(
-          'Esto agregará los registros del archivo JSON o CSV al historial '
-          'existente. ¿Desea continuar?',
+          'Esto restaurará la configuración, el catálogo y las órdenes del '
+          'archivo, sin duplicar los datos existentes. ¿Desea continuar?',
         ),
         actions: [
           TextButton(
@@ -258,7 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     switch (result) {
       case Success<int>(:final value):
-        _showMessage('$value registros importados');
+        _showMessage('$value orden(es) importada(s)');
       case Failure<int>(:final error):
         _showMessage(error.message);
     }
@@ -273,12 +261,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    final result = await controller.clearAllRecords();
+    final result = await controller.clearAllOrders();
     if (!mounted) return;
 
     switch (result) {
       case Success<void>():
-        _showMessage('Todos los registros han sido eliminados');
+        _showMessage('Todas las órdenes han sido eliminadas');
       case Failure<void>(:final error):
         _showMessage(error.message);
     }
@@ -497,7 +485,7 @@ class _ClearDatabasePageState extends State<_ClearDatabasePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Borrar todos los registros'),
+        title: const Text('Borrar historial'),
         surfaceTintColor: Colors.transparent,
       ),
       body: Padding(

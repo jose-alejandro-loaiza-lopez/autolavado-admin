@@ -4,55 +4,118 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/core/error/app_exception.dart';
 import 'package:autolavado_admin/data/backup/csv_backup_codec.dart';
 import 'package:autolavado_admin/data/backup/json_backup_codec.dart';
-import 'package:autolavado_admin/domain/entities/parking_record.dart';
-import 'package:autolavado_admin/domain/entities/pricing_type.dart';
-import 'package:autolavado_admin/domain/entities/vehicle_type.dart';
+import 'package:autolavado_admin/domain/entities/business_settings.dart';
+import 'package:autolavado_admin/domain/entities/order_status.dart';
+import 'package:autolavado_admin/domain/entities/payment_method.dart';
+import 'package:autolavado_admin/domain/entities/service.dart';
+import 'package:autolavado_admin/domain/entities/service_price.dart';
+import 'package:autolavado_admin/domain/entities/vehicle_category.dart';
+import 'package:autolavado_admin/domain/entities/wash_order.dart';
+import 'package:autolavado_admin/domain/entities/wash_order_item.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 
 void main() {
   const codec = JsonBackupCodec();
 
-  final checkIn = DateTime(2026, 6, 15, 8, 30);
-  final checkOut = DateTime(2026, 6, 15, 10, 45);
+  final createdAt = DateTime(2026, 6, 15, 8, 30);
+  final completedAt = DateTime(2026, 6, 15, 10, 45);
 
-  const types = [
-    VehicleType(
+  const settings = BusinessSettings(
+    businessName: 'Lavado El Brillo',
+    address: 'Calle 1 #2-3',
+    phone: '3001234567',
+    currencySymbol: r'$',
+    currencyLocale: 'es_CO',
+    currencyDecimals: 0,
+    taxRate: 19,
+    ticketPrefix: 'LB',
+  );
+
+  const categories = [
+    VehicleCategory(id: 1, name: 'Moto', sortOrder: 0),
+    VehicleCategory(id: 2, name: 'Automóvil', sortOrder: 1),
+  ];
+
+  const services = [
+    Service(
       id: 1,
-      name: 'Carro',
-      pricingType: PricingType.perHour,
-      price: 5000,
-      isDefault: true,
+      name: 'Lavado básico',
+      description: 'Exterior y secado',
+      basePrice: 8000,
+      durationMinutes: 30,
     ),
-    VehicleType(
+    Service(
       id: 2,
-      name: 'Bus',
-      pricingType: PricingType.perDay,
-      price: 12000,
-      isCustom: true,
+      name: 'Lavado completo',
+      description: 'Exterior, aspirado y brillo',
+      basePrice: 15000,
+      durationMinutes: 60,
+      colorValue: 0xFF00AA00,
     ),
   ];
 
-  final records = [
-    ParkingRecord(
-      id: 10,
-      vehicleTypeId: 1,
+  const prices = [
+    ServicePrice(serviceId: 1, categoryId: 2, price: 9000),
+  ];
+
+  final orders = [
+    WashOrder(
+      ticketNumber: 'LB-0001',
+      customerName: 'Ana, "La Jefa"',
       plate: 'ABC123',
-      personName: 'Ana, "La Jefa"',
-      cedula: '123',
-      checkIn: checkIn,
-      checkOut: checkOut,
-      totalAmount: 15000,
-      isActive: false,
+      categoryId: 2,
+      status: OrderStatus.completed,
+      createdAt: createdAt,
+      startedAt: createdAt,
+      completedAt: completedAt,
+      subtotal: 23000,
+      discount: 0,
+      tax: 4370,
+      total: 27370,
+      paymentMethod: PaymentMethod.cash,
+      notes: 'Cliente frecuente',
+      items: const [
+        WashOrderItem(
+          serviceId: 1,
+          serviceName: 'Lavado básico',
+          unitPrice: 8000,
+        ),
+        WashOrderItem(
+          serviceId: 2,
+          serviceName: 'Lavado completo',
+          unitPrice: 15000,
+          quantity: 1,
+        ),
+      ],
     ),
-    ParkingRecord(
-      vehicleTypeId: 2,
-      personName: 'Sin salida',
-      checkIn: checkIn,
+    WashOrder(
+      ticketNumber: 'LB-0002',
+      customerName: 'Luis',
+      plate: 'XYZ987',
+      status: OrderStatus.pending,
+      createdAt: createdAt,
+      subtotal: 9000,
+      total: 9000,
+      items: const [
+        WashOrderItem(
+          serviceId: 1,
+          serviceName: 'Lavado básico',
+          unitPrice: 9000,
+        ),
+      ],
     ),
   ];
+
+  BackupPayload buildPayload() => BackupPayload(
+        settings: settings,
+        categories: categories,
+        services: services,
+        prices: prices,
+        orders: orders,
+      );
 
   test('codifica y decodifica un respaldo completo', () {
-    final json = codec.encode(records: records, types: types);
+    final json = codec.encode(buildPayload());
     final payload = codec.decode(json);
 
     final root = jsonDecode(json) as Map<String, dynamic>;
@@ -60,106 +123,119 @@ void main() {
     expect(root['schemaVersion'], JsonBackupCodec.schemaVersion);
     expect(root['exportedAt'], isA<String>());
 
-    expect(payload.types, hasLength(2));
-    expect(payload.types.first.name, 'Carro');
-    expect(payload.types.first.pricingType, PricingType.perHour);
-    expect(payload.types.first.price, 5000);
-    expect(payload.types.first.isDefault, isTrue);
-    expect(payload.types.last.isCustom, isTrue);
+    expect(payload.settings?.businessName, 'Lavado El Brillo');
+    expect(payload.settings?.taxRate, 19);
+    expect(payload.settings?.ticketPrefix, 'LB');
 
-    expect(payload.records, hasLength(2));
-    final first = payload.records.first;
-    expect(first.plate, 'ABC123');
-    expect(first.personName, 'Ana, "La Jefa"');
-    expect(first.checkIn, checkIn);
-    expect(first.checkOut, checkOut);
-    expect(first.totalAmount, 15000);
-    expect(first.isActive, isFalse);
+    expect(payload.categories, hasLength(2));
+    expect(payload.categories.last.name, 'Automóvil');
+
+    expect(payload.services, hasLength(2));
+    expect(payload.services.last.colorValue, 0xFF00AA00);
+    expect(payload.services.last.durationMinutes, 60);
+
+    expect(payload.prices.single.price, 9000);
+
+    expect(payload.orders, hasLength(2));
+    final first = payload.orders.first;
+    expect(first.ticketNumber, 'LB-0001');
+    expect(first.customerName, 'Ana, "La Jefa"');
+    expect(first.status, OrderStatus.completed);
+    expect(first.paymentMethod, PaymentMethod.cash);
+    expect(first.completedAt, completedAt);
+    expect(first.items, hasLength(2));
+    expect(first.items.first.serviceName, 'Lavado básico');
     // El id original no se conserva: la base asigna uno nuevo al importar.
     expect(first.id, isNull);
 
-    final second = payload.records.last;
-    expect(second.checkOut, isNull);
-    expect(second.isActive, isTrue);
-    expect(second.totalAmount, isNull);
-    expect(second.plate, isNull);
+    final second = payload.orders.last;
+    expect(second.status, OrderStatus.pending);
+    expect(second.completedAt, isNull);
   });
 
   test('ignora filas inválidas y campos faltantes', () {
     const json = '''
 {
-  "vehicleTypes": [
-    { "id": 1, "name": "Carro", "pricingType": "per_hour", "price": 5000 },
-    { "id": 2, "name": "  ", "pricingType": "per_day", "price": 1000 },
-    { "id": 3, "name": "Sin precio" }
+  "categories": [
+    { "id": 1, "name": "Moto" },
+    { "id": 2, "name": "  " }
   ],
-  "records": [
+  "services": [
+    { "id": 1, "name": "Lavado", "basePrice": 8000 },
+    { "id": 2, "name": "Sin precio" }
+  ],
+  "orders": [
     {
-      "vehicleTypeId": 1,
-      "personName": "Ana",
-      "checkIn": "2026-06-15T10:00:00.000"
+      "ticketNumber": "AL-1",
+      "createdAt": "2026-06-15T10:00:00.000",
+      "items": [
+        { "serviceName": "Lavado", "unitPrice": 8000, "quantity": 1 },
+        { "serviceName": "  ", "unitPrice": 1000 }
+      ]
     },
-    { "vehicleTypeId": "no-numero", "personName": "X", "checkIn": "2026-06-15" },
-    { "vehicleTypeId": 1, "personName": "  ", "checkIn": "2026-06-15" }
+    { "ticketNumber": "  ", "createdAt": "2026-06-15" }
   ]
 }
 ''';
 
     final payload = codec.decode(json);
 
-    expect(payload.types, hasLength(1));
-    expect(payload.types.single.name, 'Carro');
-    expect(payload.records, hasLength(1));
-    expect(payload.records.single.personName, 'Ana');
+    expect(payload.categories, hasLength(1));
+    expect(payload.services, hasLength(1));
+    expect(payload.orders, hasLength(1));
+    expect(payload.orders.single.items, hasLength(1));
   });
 
-  test('mantiene tipos de cobro desconocidos', () {
+  test('mantiene estados y pagos desconocidos', () {
     const json = '''
 {
-  "vehicleTypes": [
-    { "id": 1, "name": "Raro", "pricingType": "tarifa_vieja", "price": 1000 }
-  ],
-  "records": []
+  "orders": [
+    {
+      "ticketNumber": "AL-1",
+      "createdAt": "2026-06-15T10:00:00.000",
+      "status": "estado_viejo",
+      "paymentMethod": "pago_viejo"
+    }
+  ]
 }
 ''';
 
     final payload = codec.decode(json);
 
-    expect(payload.types.single.pricingType, PricingType.unknown);
-    expect(payload.records, isEmpty);
+    expect(payload.orders.single.status, OrderStatus.unknown);
+    expect(payload.orders.single.paymentMethod, PaymentMethod.unknown);
   });
 
   test('acepta números y booleanos como texto', () {
     const json = '''
 {
-  "vehicleTypes": [
-    { "id": "7", "name": "Moto", "pricingType": "per_minute", "price": "100", "isCustom": 1 }
+  "categories": [
+    { "id": "7", "name": "Moto", "isActive": 1, "sortOrder": "3" }
   ],
-  "records": [
-    { "vehicleTypeId": "7", "personName": "Luis", "checkIn": "2026-06-15T10:00:00.000", "totalAmount": "500" }
+  "services": [
+    { "id": "7", "name": "Lavado", "basePrice": "100", "isActive": 1 }
   ]
 }
 ''';
 
     final payload = codec.decode(json);
 
-    expect(payload.types.single.id, 7);
-    expect(payload.types.single.price, 100);
-    expect(payload.types.single.isCustom, isTrue);
-    expect(payload.records.single.vehicleTypeId, 7);
-    expect(payload.records.single.totalAmount, 500);
+    expect(payload.categories.single.id, 7);
+    expect(payload.categories.single.isActive, isTrue);
+    expect(payload.categories.single.sortOrder, 3);
+    expect(payload.services.single.basePrice, 100);
+    expect(payload.services.single.isActive, isTrue);
   });
 
-  test('un objeto sin listas produce un respaldo vacío', () {
+  test('un objeto sin datos produce un respaldo vacío', () {
     final payload = codec.decode('{}');
 
-    expect(payload.types, isEmpty);
-    expect(payload.records, isEmpty);
+    expect(payload.isEmpty, isTrue);
   });
 
   test('falla si el contenido no es un JSON válido', () {
     expect(
-      () => codec.decode('{ "records": [ '),
+      () => codec.decode('{ "orders": [ '),
       throwsA(isA<BackupException>()),
     );
   });
@@ -183,10 +259,10 @@ void main() {
     });
 
     test('detecta JSON, CSV y BOM', () {
-      expect(registry.detect('{"records": []}'), isA<JsonBackupCodec>());
-      expect(registry.detect('  {"records": []}'), isA<JsonBackupCodec>());
-      expect(registry.detect('\uFEFF{"records": []}'), isA<JsonBackupCodec>());
-      expect(registry.detect('__TIPO__,id'), isA<CsvBackupCodec>());
+      expect(registry.detect('{"orders": []}'), isA<JsonBackupCodec>());
+      expect(registry.detect('  {"orders": []}'), isA<JsonBackupCodec>());
+      expect(registry.detect('\uFEFF{"orders": []}'), isA<JsonBackupCodec>());
+      expect(registry.detect('__ORDEN__,ticket'), isA<CsvBackupCodec>());
       expect(registry.detect('contenido,libre'), isA<CsvBackupCodec>());
     });
   });

@@ -9,6 +9,8 @@ class FakeWashOrderRepository implements WashOrderRepository {
   final List<WashOrder> _orders;
   int _nextId = 1;
 
+  List<WashOrder> get orders => List.unmodifiable(_orders);
+
   @override
   Future<List<WashOrder>> getOpen() async {
     return _orders.where((order) => order.isOpen).toList();

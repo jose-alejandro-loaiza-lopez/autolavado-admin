@@ -1,21 +1,25 @@
 import 'dart:convert';
 
 import '../../core/error/app_exception.dart';
-import '../../domain/entities/parking_record.dart';
-import '../../domain/entities/pricing_type.dart';
-import '../../domain/entities/vehicle_type.dart';
+import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/order_status.dart';
+import '../../domain/entities/payment_method.dart';
+import '../../domain/entities/service.dart';
+import '../../domain/entities/service_price.dart';
+import '../../domain/entities/vehicle_category.dart';
+import '../../domain/entities/wash_order.dart';
+import '../../domain/entities/wash_order_item.dart';
 import '../../domain/services/backup_codec.dart';
 
 /// Codificador JSON de respaldos.
 ///
-/// Ventajas frente al CSV: conserva los tipos nativos (números, booleanos y
-/// nulos), no depende de delimitadores ni de escapes y permite versionar el
-/// esquema con [schemaVersion].
+/// Conserva los tipos nativos (números, booleanos y nulos) y permite versionar
+/// el esquema con [schemaVersion].
 class JsonBackupCodec implements BackupCodec {
   const JsonBackupCodec();
 
   /// Versión del esquema de respaldo.
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   /// Marca que identifica un archivo de respaldo de la aplicación.
   static const String formatMarker = 'autolavado_admin_backup';
@@ -26,36 +30,78 @@ class JsonBackupCodec implements BackupCodec {
   BackupFormat get format => BackupFormat.json;
 
   @override
-  String encode({
-    required List<ParkingRecord> records,
-    required List<VehicleType> types,
-  }) {
+  String encode(BackupPayload payload) {
     return _encoder.convert({
       'format': formatMarker,
       'schemaVersion': schemaVersion,
       'exportedAt': DateTime.now().toIso8601String(),
-      'vehicleTypes': [
-        for (final type in types)
+      if (payload.settings != null)
+        'settings': {
+          'businessName': payload.settings!.businessName,
+          'address': payload.settings!.address,
+          'phone': payload.settings!.phone,
+          'currencySymbol': payload.settings!.currencySymbol,
+          'currencyLocale': payload.settings!.currencyLocale,
+          'currencyDecimals': payload.settings!.currencyDecimals,
+          'taxRate': payload.settings!.taxRate,
+          'ticketPrefix': payload.settings!.ticketPrefix,
+        },
+      'categories': [
+        for (final category in payload.categories)
           {
-            'id': type.id,
-            'name': type.name,
-            'pricingType': type.pricingType.dbValue,
-            'price': type.price,
-            'isCustom': type.isCustom,
-            'isDefault': type.isDefault,
+            'id': category.id,
+            'name': category.name,
+            'isActive': category.isActive,
+            'sortOrder': category.sortOrder,
           },
       ],
-      'records': [
-        for (final record in records)
+      'services': [
+        for (final service in payload.services)
           {
-            'vehicleTypeId': record.vehicleTypeId,
-            'plate': record.plate,
-            'personName': record.personName,
-            'cedula': record.cedula,
-            'checkIn': record.checkIn.toIso8601String(),
-            'checkOut': record.checkOut?.toIso8601String(),
-            'totalAmount': record.totalAmount,
-            'isActive': record.isActive,
+            'id': service.id,
+            'name': service.name,
+            'description': service.description,
+            'basePrice': service.basePrice,
+            'durationMinutes': service.durationMinutes,
+            'isActive': service.isActive,
+            'sortOrder': service.sortOrder,
+            'colorValue': service.colorValue,
+          },
+      ],
+      'prices': [
+        for (final price in payload.prices)
+          {
+            'serviceId': price.serviceId,
+            'categoryId': price.categoryId,
+            'price': price.price,
+          },
+      ],
+      'orders': [
+        for (final order in payload.orders)
+          {
+            'ticketNumber': order.ticketNumber,
+            'customerName': order.customerName,
+            'plate': order.plate,
+            'categoryId': order.categoryId,
+            'status': order.status.dbValue,
+            'createdAt': order.createdAt.toIso8601String(),
+            'startedAt': order.startedAt?.toIso8601String(),
+            'completedAt': order.completedAt?.toIso8601String(),
+            'subtotal': order.subtotal,
+            'discount': order.discount,
+            'tax': order.tax,
+            'total': order.total,
+            'paymentMethod': order.paymentMethod.dbValue,
+            'notes': order.notes,
+            'items': [
+              for (final item in order.items)
+                {
+                  'serviceId': item.serviceId,
+                  'serviceName': item.serviceName,
+                  'unitPrice': item.unitPrice,
+                  'quantity': item.quantity,
+                },
+            ],
           },
       ],
     });
@@ -76,77 +122,138 @@ class JsonBackupCodec implements BackupCodec {
       );
     }
 
-    final types = <VehicleType>[];
-    final typeRows = decoded['vehicleTypes'];
-    if (typeRows is List) {
-      for (final row in typeRows) {
-        final type = _parseType(row);
-        if (type != null) types.add(type);
-      }
-    }
-
-    final records = <ParkingRecord>[];
-    final recordRows = decoded['records'];
-    if (recordRows is List) {
-      for (final row in recordRows) {
-        final record = _parseRecord(row);
-        if (record != null) records.add(record);
-      }
-    }
-
-    return BackupPayload(types: types, records: records);
-  }
-
-  VehicleType? _parseType(Object? row) {
-    if (row is! Map) return null;
-
-    final name = _string(row['name'])?.trim();
-    final price = _double(row['price']);
-    if (name == null || name.isEmpty || price == null) return null;
-
-    return VehicleType(
-      id: _int(row['id']),
-      name: name,
-      pricingType: PricingType.fromDb(_string(row['pricingType'])),
-      price: price,
-      isCustom: _bool(row['isCustom']),
-      isDefault: _bool(row['isDefault']),
+    return BackupPayload(
+      settings: _parseSettings(decoded['settings']),
+      categories: _parseList(decoded['categories'], _parseCategory),
+      services: _parseList(decoded['services'], _parseService),
+      prices: _parseList(decoded['prices'], _parsePrice),
+      orders: _parseList(decoded['orders'], _parseOrder),
     );
   }
 
-  ParkingRecord? _parseRecord(Object? row) {
-    if (row is! Map) return null;
+  List<T> _parseList<T>(Object? rows, T? Function(Object?) parse) {
+    if (rows is! List) return const [];
+    final result = <T>[];
+    for (final row in rows) {
+      final parsed = parse(row);
+      if (parsed != null) result.add(parsed);
+    }
+    return result;
+  }
 
-    final vehicleTypeId = _int(row['vehicleTypeId']);
-    final personName = _string(row['personName'])?.trim();
-    final checkIn = _date(row['checkIn']);
-    if (vehicleTypeId == null ||
-        personName == null ||
-        personName.isEmpty ||
-        checkIn == null) {
-      return null;
+  BusinessSettings? _parseSettings(Object? row) {
+    if (row is! Map) return null;
+    const defaults = BusinessSettings();
+    return BusinessSettings(
+      businessName:
+          _string(row['businessName']) ?? defaults.businessName,
+      address: _string(row['address']) ?? defaults.address,
+      phone: _string(row['phone']) ?? defaults.phone,
+      currencySymbol:
+          _string(row['currencySymbol']) ?? defaults.currencySymbol,
+      currencyLocale:
+          _string(row['currencyLocale']) ?? defaults.currencyLocale,
+      currencyDecimals:
+          _int(row['currencyDecimals']) ?? defaults.currencyDecimals,
+      taxRate: _double(row['taxRate']) ?? defaults.taxRate,
+      ticketPrefix: _string(row['ticketPrefix']) ?? defaults.ticketPrefix,
+    );
+  }
+
+  VehicleCategory? _parseCategory(Object? row) {
+    if (row is! Map) return null;
+    final name = _string(row['name'])?.trim();
+    if (name == null || name.isEmpty) return null;
+    return VehicleCategory(
+      id: _int(row['id']),
+      name: name,
+      isActive: _bool(row['isActive'], fallback: true),
+      sortOrder: _int(row['sortOrder']) ?? 0,
+    );
+  }
+
+  Service? _parseService(Object? row) {
+    if (row is! Map) return null;
+    final name = _string(row['name'])?.trim();
+    final basePrice = _double(row['basePrice']);
+    if (name == null || name.isEmpty || basePrice == null) return null;
+    return Service(
+      id: _int(row['id']),
+      name: name,
+      description: _string(row['description']) ?? '',
+      basePrice: basePrice,
+      durationMinutes: _int(row['durationMinutes']) ?? 30,
+      isActive: _bool(row['isActive'], fallback: true),
+      sortOrder: _int(row['sortOrder']) ?? 0,
+      colorValue: _int(row['colorValue']),
+    );
+  }
+
+  ServicePrice? _parsePrice(Object? row) {
+    if (row is! Map) return null;
+    final serviceId = _int(row['serviceId']);
+    final categoryId = _int(row['categoryId']);
+    final price = _double(row['price']);
+    if (serviceId == null || categoryId == null || price == null) return null;
+    return ServicePrice(
+      serviceId: serviceId,
+      categoryId: categoryId,
+      price: price,
+    );
+  }
+
+  WashOrder? _parseOrder(Object? row) {
+    if (row is! Map) return null;
+    final ticket = _string(row['ticketNumber'])?.trim();
+    final createdAt = _date(row['createdAt']);
+    if (ticket == null || ticket.isEmpty || createdAt == null) return null;
+
+    final items = <WashOrderItem>[];
+    final itemRows = row['items'];
+    if (itemRows is List) {
+      for (final itemRow in itemRows) {
+        if (itemRow is! Map) continue;
+        final serviceName = _string(itemRow['serviceName'])?.trim();
+        final unitPrice = _double(itemRow['unitPrice']);
+        if (serviceName == null || serviceName.isEmpty || unitPrice == null) {
+          continue;
+        }
+        items.add(
+          WashOrderItem(
+            serviceId: _int(itemRow['serviceId']),
+            serviceName: serviceName,
+            unitPrice: unitPrice,
+            quantity: _int(itemRow['quantity']) ?? 1,
+          ),
+        );
+      }
     }
 
-    final checkOut = _date(row['checkOut']);
-
-    return ParkingRecord(
-      vehicleTypeId: vehicleTypeId,
-      plate: _emptyToNull(_string(row['plate'])),
-      personName: personName,
-      cedula: _emptyToNull(_string(row['cedula'])),
-      checkIn: checkIn,
-      checkOut: checkOut,
-      totalAmount: _double(row['totalAmount']),
-      isActive: checkOut == null,
+    return WashOrder(
+      ticketNumber: ticket,
+      customerName: _string(row['customerName']) ?? '',
+      plate: _string(row['plate']) ?? '',
+      categoryId: _int(row['categoryId']),
+      status: OrderStatus.fromDb(_string(row['status'])),
+      createdAt: createdAt,
+      startedAt: _date(row['startedAt']),
+      completedAt: _date(row['completedAt']),
+      subtotal: _double(row['subtotal']) ?? 0,
+      discount: _double(row['discount']) ?? 0,
+      tax: _double(row['tax']) ?? 0,
+      total: _double(row['total']) ?? 0,
+      paymentMethod: PaymentMethod.fromDb(_string(row['paymentMethod'])),
+      notes: _string(row['notes']) ?? '',
+      items: items,
     );
   }
 
   static String? _string(Object? value) => value is String ? value : null;
 
-  static bool _bool(Object? value) {
+  static bool _bool(Object? value, {bool fallback = false}) {
     if (value is bool) return value;
     if (value is num) return value != 0;
-    return false;
+    return fallback;
   }
 
   static int? _int(Object? value) {
@@ -166,10 +273,5 @@ class JsonBackupCodec implements BackupCodec {
     final raw = _string(value)?.trim();
     if (raw == null || raw.isEmpty) return null;
     return DateTime.tryParse(raw);
-  }
-
-  static String? _emptyToNull(String? value) {
-    final trimmed = value?.trim();
-    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 }

@@ -8,6 +8,8 @@ class FakeVehicleCategoryRepository implements VehicleCategoryRepository {
   final List<VehicleCategory> _categories;
   int _nextId = 100;
 
+  List<VehicleCategory> get categories => List.unmodifiable(_categories);
+
   @override
   Future<List<VehicleCategory>> getAll() async => [..._categories];
 

@@ -1,63 +1,57 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/data/mappers/entity_mappers.dart';
-import 'package:autolavado_admin/domain/entities/parking_record.dart';
-import 'package:autolavado_admin/domain/entities/pricing_type.dart';
-import 'package:autolavado_admin/domain/entities/vehicle_type.dart';
+import 'package:autolavado_admin/domain/entities/service.dart';
+import 'package:autolavado_admin/domain/entities/service_price.dart';
+import 'package:autolavado_admin/domain/entities/vehicle_category.dart';
 
 void main() {
-  test('mapea un tipo de vehículo de ida y vuelta', () {
-    const type = VehicleType(
+  test('mapea una categoría de vehículo de ida y vuelta', () {
+    const category = VehicleCategory(
       id: 3,
-      name: 'Moto',
-      pricingType: PricingType.perMinute,
-      price: 100,
-      isCustom: true,
-      isDefault: false,
-    );
-
-    final map = VehicleTypeMapper.toMap(type);
-    final restored = VehicleTypeMapper.fromMap(map);
-
-    expect(map['pricing_type'], 'per_minute');
-    expect(map['is_custom'], 1);
-    expect(restored, type);
-  });
-
-  test('mapea un registro completo', () {
-    final record = ParkingRecord(
-      id: 5,
-      vehicleTypeId: 3,
-      plate: 'ABC123',
-      personName: 'Ana',
-      cedula: '999',
-      checkIn: DateTime(2026, 6, 15, 10),
-      checkOut: DateTime(2026, 6, 15, 11),
-      totalAmount: 5000,
+      name: 'Camioneta',
       isActive: false,
+      sortOrder: 2,
     );
 
-    final map = ParkingRecordMapper.toMap(record);
-    final restored = ParkingRecordMapper.fromMap(map);
+    final map = VehicleCategoryMapper.toMap(category);
+    final restored = VehicleCategoryMapper.fromMap(map);
 
-    expect(restored, record);
     expect(map['is_active'], 0);
+    expect(restored, category);
   });
 
-  test('mapea un registro activo con campos opcionales nulos', () {
-    final record = ParkingRecord(
-      vehicleTypeId: 1,
-      personName: 'Pedro',
-      checkIn: DateTime(2026, 6, 15, 10),
+  test('mapea un servicio completo', () {
+    const service = Service(
+      id: 5,
+      name: 'Lavado completo',
+      description: 'Exterior y aspirado',
+      basePrice: 15000,
+      durationMinutes: 60,
+      sortOrder: 1,
+      colorValue: 0xFF00AA00,
     );
 
-    final map = ParkingRecordMapper.toMap(record);
-    final restored = ParkingRecordMapper.fromMap(map);
+    final map = ServiceMapper.toMap(service);
+    final restored = ServiceMapper.fromMap(map);
 
-    expect(restored.plate, isNull);
-    expect(restored.cedula, isNull);
-    expect(restored.checkOut, isNull);
-    expect(restored.totalAmount, isNull);
-    expect(restored.isActive, isTrue);
-    expect(map['is_active'], 1);
+    expect(restored, service);
+    expect(map['base_price'], 15000);
+    expect(map['color_value'], 0xFF00AA00);
+  });
+
+  test('mapea un precio por categoría', () {
+    const price = ServicePrice(
+      id: 7,
+      serviceId: 5,
+      categoryId: 3,
+      price: 18000,
+    );
+
+    final map = ServicePriceMapper.toMap(price);
+    final restored = ServicePriceMapper.fromMap(map);
+
+    expect(restored, price);
+    expect(map['service_id'], 5);
+    expect(map['category_id'], 3);
   });
 }

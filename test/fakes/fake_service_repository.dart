@@ -10,6 +10,8 @@ class FakeServiceRepository implements ServiceRepository {
   final List<ServicePrice> prices = [];
   int _nextId = 100;
 
+  List<Service> get services => List.unmodifiable(_services);
+
   @override
   Future<List<Service>> getAll() async => [..._services];
 

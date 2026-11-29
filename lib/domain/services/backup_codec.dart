@@ -1,6 +1,9 @@
 import '../../core/error/app_exception.dart';
-import '../entities/parking_record.dart';
-import '../entities/vehicle_type.dart';
+import '../entities/business_settings.dart';
+import '../entities/service.dart';
+import '../entities/service_price.dart';
+import '../entities/vehicle_category.dart';
+import '../entities/wash_order.dart';
 
 /// Formatos de archivo de respaldo soportados.
 enum BackupFormat {
@@ -17,11 +20,30 @@ enum BackupFormat {
 }
 
 /// Formato serializado de un respaldo.
+///
+/// Incluye la configuración del negocio, el catálogo y las órdenes para que el
+/// respaldo sea suficiente para restaurar la aplicación completa.
 class BackupPayload {
-  const BackupPayload({required this.types, required this.records});
+  const BackupPayload({
+    this.settings,
+    this.categories = const [],
+    this.services = const [],
+    this.prices = const [],
+    this.orders = const [],
+  });
 
-  final List<VehicleType> types;
-  final List<ParkingRecord> records;
+  final BusinessSettings? settings;
+  final List<VehicleCategory> categories;
+  final List<Service> services;
+  final List<ServicePrice> prices;
+  final List<WashOrder> orders;
+
+  bool get isEmpty =>
+      settings == null &&
+      categories.isEmpty &&
+      services.isEmpty &&
+      prices.isEmpty &&
+      orders.isEmpty;
 }
 
 /// Contrato de codificación/decodificación de respaldos.
@@ -31,10 +53,7 @@ class BackupPayload {
 abstract interface class BackupCodec {
   BackupFormat get format;
 
-  String encode({
-    required List<ParkingRecord> records,
-    required List<VehicleType> types,
-  });
+  String encode(BackupPayload payload);
 
   BackupPayload decode(String content);
 }
@@ -43,7 +62,7 @@ abstract interface class BackupCodec {
 ///
 /// Patrón Registry: resuelve el codec por formato al exportar y detecta el
 /// formato del contenido al importar. Los archivos que no son JSON se tratan
-/// como CSV para seguir leyendo respaldos de versiones anteriores.
+/// como CSV.
 class BackupCodecRegistry {
   BackupCodecRegistry(List<BackupCodec> codecs)
       : _codecs = {for (final codec in codecs) codec.format: codec};

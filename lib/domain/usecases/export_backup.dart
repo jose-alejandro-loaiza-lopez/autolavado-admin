@@ -1,24 +1,32 @@
 import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
-import '../repositories/parking_repository.dart';
-import '../repositories/vehicle_type_repository.dart';
+import '../repositories/business_settings_repository.dart';
+import '../repositories/service_repository.dart';
+import '../repositories/vehicle_category_repository.dart';
+import '../repositories/wash_order_repository.dart';
 import '../services/backup_codec.dart';
 
 /// Genera el contenido de un respaldo en el formato indicado.
 ///
-/// Si se indica un rango, exporta los registros completados en ese rango; si
-/// no, exporta todo el historial.
+/// Incluye la configuración del negocio, el catálogo y las órdenes. Si se
+/// indica un rango, exporta las órdenes completadas en ese rango.
 class ExportBackup {
   ExportBackup({
-    required ParkingRepository parkingRepository,
-    required VehicleTypeRepository vehicleTypeRepository,
+    required BusinessSettingsRepository settingsRepository,
+    required VehicleCategoryRepository categoryRepository,
+    required ServiceRepository serviceRepository,
+    required WashOrderRepository orderRepository,
     required BackupCodecRegistry backupCodecs,
-  })  : _parkingRepository = parkingRepository,
-        _vehicleTypeRepository = vehicleTypeRepository,
+  })  : _settingsRepository = settingsRepository,
+        _categoryRepository = categoryRepository,
+        _serviceRepository = serviceRepository,
+        _orderRepository = orderRepository,
         _backupCodecs = backupCodecs;
 
-  final ParkingRepository _parkingRepository;
-  final VehicleTypeRepository _vehicleTypeRepository;
+  final BusinessSettingsRepository _settingsRepository;
+  final VehicleCategoryRepository _categoryRepository;
+  final ServiceRepository _serviceRepository;
+  final WashOrderRepository _orderRepository;
   final BackupCodecRegistry _backupCodecs;
 
   Future<Result<String>> call({
@@ -27,20 +35,23 @@ class ExportBackup {
     BackupFormat format = BackupFormat.json,
   }) async {
     try {
-      final recordsFuture = start != null && end != null
-          ? _parkingRepository.getCompletedInRange(start, end)
-          : _parkingRepository.getAll();
+      final settings = await _settingsRepository.get();
+      final categories = await _categoryRepository.getAll();
+      final services = await _serviceRepository.getAll();
+      final prices = await _serviceRepository.getPrices();
+      final orders = start != null && end != null
+          ? await _orderRepository.getCompletedInRange(start, end)
+          : await _orderRepository.getAll();
 
-      final (records, types) = await (
-        recordsFuture,
-        _vehicleTypeRepository.getAll(),
-      ).wait;
-
-      return Success(
-        _backupCodecs
-            .forFormat(format)
-            .encode(records: records, types: types),
+      final payload = BackupPayload(
+        settings: settings,
+        categories: categories,
+        services: services,
+        prices: prices,
+        orders: orders,
       );
+
+      return Success(_backupCodecs.forFormat(format).encode(payload));
     } on AppException catch (error) {
       return Failure(error);
     } catch (_) {

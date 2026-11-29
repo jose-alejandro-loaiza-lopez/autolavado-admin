@@ -8,13 +8,12 @@ void main() {
   testWidgets('arranca y navega entre las pestañas principales',
       (tester) async {
     final harness = TestHarness(
-      types: TestHarness.defaultTypes,
       now: DateTime(2026, 6, 15, 10),
     );
     final themeController = ThemeController(harness.theme);
 
     await tester.pumpWidget(
-      ParkingApp(
+      AutolavadoApp(
         dependencies: harness.dependencies,
         themeController: themeController,
       ),

@@ -2,15 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/core/error/app_exception.dart';
 import 'package:autolavado_admin/data/backup/csv_backup_codec.dart';
 import 'package:autolavado_admin/data/backup/json_backup_codec.dart';
-import 'package:autolavado_admin/domain/entities/parking_record.dart';
-import 'package:autolavado_admin/domain/entities/pricing_type.dart';
-import 'package:autolavado_admin/domain/entities/vehicle_type.dart';
+import 'package:autolavado_admin/domain/entities/business_settings.dart';
+import 'package:autolavado_admin/domain/entities/order_status.dart';
+import 'package:autolavado_admin/domain/entities/payment_method.dart';
+import 'package:autolavado_admin/domain/entities/service.dart';
+import 'package:autolavado_admin/domain/entities/service_price.dart';
+import 'package:autolavado_admin/domain/entities/vehicle_category.dart';
+import 'package:autolavado_admin/domain/entities/wash_order.dart';
+import 'package:autolavado_admin/domain/entities/wash_order_item.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 import 'package:autolavado_admin/domain/usecases/export_backup.dart';
 import 'package:autolavado_admin/domain/usecases/import_backup.dart';
 
-import '../../fakes/fake_parking_repository.dart';
-import '../../fakes/fake_vehicle_type_repository.dart';
+import '../../fakes/fake_business_settings_repository.dart';
+import '../../fakes/fake_service_repository.dart';
+import '../../fakes/fake_vehicle_category_repository.dart';
+import '../../fakes/fake_wash_order_repository.dart';
 
 void main() {
   final codecs = BackupCodecRegistry([
@@ -18,217 +25,256 @@ void main() {
     const CsvBackupCodec(),
   ]);
 
-  final checkIn = DateTime(2026, 6, 15, 8);
-  final checkOut = DateTime(2026, 6, 15, 9);
+  final createdAt = DateTime(2026, 6, 15, 8);
+  final completedAt = DateTime(2026, 6, 15, 9);
 
-  const car = VehicleType(
+  const settings = BusinessSettings(
+    businessName: 'Lavado El Brillo',
+    taxRate: 19,
+    ticketPrefix: 'LB',
+  );
+  const moto = VehicleCategory(id: 1, name: 'Moto');
+  const car = VehicleCategory(id: 2, name: 'Automóvil');
+  const basic = Service(
     id: 1,
-    name: 'Carro',
-    pricingType: PricingType.perHour,
-    price: 5000,
-    isDefault: true,
+    name: 'Lavado básico',
+    basePrice: 8000,
+    durationMinutes: 30,
   );
 
-  ParkingRecord completedRecord({
-    int id = 1,
-    String plate = 'ABC123',
-    String personName = 'Ana',
-    double total = 5000,
+  WashOrder completedOrder({
+    String ticket = 'LB-0001',
+    DateTime? completed,
+    int categoryId = 2,
   }) {
-    return ParkingRecord(
-      id: id,
-      vehicleTypeId: 1,
-      plate: plate,
-      personName: personName,
-      checkIn: checkIn,
-      checkOut: checkOut,
-      totalAmount: total,
-      isActive: false,
+    return WashOrder(
+      ticketNumber: ticket,
+      customerName: 'Ana',
+      plate: 'ABC123',
+      categoryId: categoryId,
+      status: OrderStatus.completed,
+      createdAt: createdAt,
+      startedAt: createdAt,
+      completedAt: completed ?? completedAt,
+      subtotal: 8000,
+      tax: 1520,
+      total: 9520,
+      paymentMethod: PaymentMethod.cash,
+      items: const [
+        WashOrderItem(
+          serviceId: 1,
+          serviceName: 'Lavado básico',
+          unitPrice: 8000,
+        ),
+      ],
+    );
+  }
+
+  ExportBackup buildExport({
+    FakeBusinessSettingsRepository? settingsRepo,
+    FakeVehicleCategoryRepository? categories,
+    FakeServiceRepository? services,
+    FakeWashOrderRepository? orders,
+  }) {
+    return ExportBackup(
+      settingsRepository: settingsRepo ?? FakeBusinessSettingsRepository(),
+      categoryRepository:
+          categories ?? FakeVehicleCategoryRepository(categories: const [moto]),
+      serviceRepository: services ?? FakeServiceRepository(services: const [basic]),
+      orderRepository: orders ?? FakeWashOrderRepository(),
+      backupCodecs: codecs,
+    );
+  }
+
+  ImportBackup buildImport({
+    FakeBusinessSettingsRepository? settingsRepo,
+    FakeVehicleCategoryRepository? categories,
+    FakeServiceRepository? services,
+    FakeWashOrderRepository? orders,
+  }) {
+    return ImportBackup(
+      settingsRepository: settingsRepo ?? FakeBusinessSettingsRepository(),
+      categoryRepository:
+          categories ?? FakeVehicleCategoryRepository(categories: const [moto]),
+      serviceRepository: services ?? FakeServiceRepository(services: const [basic]),
+      orderRepository: orders ?? FakeWashOrderRepository(),
+      backupCodecs: codecs,
     );
   }
 
   group('ExportBackup', () {
-    test('exporta todo el historial en JSON por defecto', () async {
-      final parking = FakeParkingRepository(
-        records: [completedRecord()],
+    test('exporta configuración, catálogo y órdenes en JSON', () async {
+      final settingsRepo = FakeBusinessSettingsRepository(settings: settings);
+      final services = FakeServiceRepository(services: const [basic]);
+      services.prices.add(
+        const ServicePrice(serviceId: 1, categoryId: 2, price: 9000),
       );
-      final types = FakeVehicleTypeRepository(types: const [car]);
+      final orders = FakeWashOrderRepository(orders: [completedOrder()]);
 
-      final useCase = ExportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: types,
-        backupCodecs: codecs,
+      final useCase = buildExport(
+        settingsRepo: settingsRepo,
+        services: services,
+        orders: orders,
       );
 
       final result = await useCase();
+      final payload = const JsonBackupCodec().decode(result.valueOrNull!);
 
       expect(result.isSuccess, isTrue);
-      expect(result.valueOrNull, contains('"vehicleTypes"'));
-      expect(result.valueOrNull, contains('"records"'));
-      expect(result.valueOrNull, contains('ABC123'));
-      expect(parking.getAllCalls, 1);
-      expect(types.getAllCalls, 1);
+      expect(payload.settings?.businessName, 'Lavado El Brillo');
+      expect(payload.categories.single.name, 'Moto');
+      expect(payload.services.single.name, 'Lavado básico');
+      expect(payload.prices.single.price, 9000);
+      expect(payload.orders.single.ticketNumber, 'LB-0001');
     });
 
     test('exporta en CSV cuando se solicita explícitamente', () async {
-      final parking = FakeParkingRepository(records: [completedRecord()]);
-
-      final useCase = ExportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: FakeVehicleTypeRepository(types: const [car]),
-        backupCodecs: codecs,
+      final useCase = buildExport(
+        orders: FakeWashOrderRepository(orders: [completedOrder()]),
       );
 
       final result = await useCase(format: BackupFormat.csv);
 
-      expect(result.valueOrNull, contains('__TIPO__'));
-      expect(result.valueOrNull, contains('__REG__'));
+      expect(result.valueOrNull, contains('__CONFIG__'));
+      expect(result.valueOrNull, contains('__ORDEN__'));
+      expect(result.valueOrNull, contains('LB-0001'));
     });
 
-    test('exporta solo los completados del rango indicado', () async {
-      final parking = FakeParkingRepository(
-        records: [
-          completedRecord(plate: 'DENTRO'),
-          ParkingRecord(
-            id: 2,
-            vehicleTypeId: 1,
-            plate: 'ACTIVO',
-            personName: 'Luis',
-            checkIn: checkIn,
+    test('exporta solo las completadas del rango indicado', () async {
+      final orders = FakeWashOrderRepository(
+        orders: [
+          completedOrder(ticket: 'DENTRO'),
+          completedOrder(
+            ticket: 'FUERA',
+            completed: DateTime(2026, 5, 1),
           ),
         ],
       );
 
-      final useCase = ExportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: FakeVehicleTypeRepository(types: const [car]),
-        backupCodecs: codecs,
-      );
+      final useCase = buildExport(orders: orders);
 
       final result = await useCase(
         start: DateTime(2026, 6, 15),
         end: DateTime(2026, 6, 15, 23, 59, 59),
       );
+      final payload = const JsonBackupCodec().decode(result.valueOrNull!);
 
-      expect(result.valueOrNull, contains('DENTRO'));
-      expect(result.valueOrNull, isNot(contains('ACTIVO')));
-      expect(parking.getCompletedInRangeCalls, 1);
-      expect(parking.getAllCalls, 0);
+      expect(payload.orders, hasLength(1));
+      expect(payload.orders.single.ticketNumber, 'DENTRO');
     });
   });
 
   group('ImportBackup', () {
-    test('importa JSON reutilizando tipos y evitando duplicados', () async {
-      final existingRecord = completedRecord(personName: 'Existente');
+    test('reutiliza catálogo y evita órdenes duplicadas', () async {
+      final existingOrders = FakeWashOrderRepository(
+        orders: [completedOrder()],
+      );
+      final categories = FakeVehicleCategoryRepository(
+        categories: const [moto],
+      );
+      final services = FakeServiceRepository(services: const [basic]);
 
-      final importedTypes = const [
-        car,
-        VehicleType(
-          id: 9,
-          name: 'Bus',
-          pricingType: PricingType.perDay,
-          price: 12000,
-          isCustom: true,
-        ),
-      ];
-
-      final importedRecords = [
-        completedRecord(personName: 'Duplicado'),
-        ParkingRecord(
-          vehicleTypeId: 9,
-          plate: 'BUS01',
-          personName: 'Nuevo',
-          checkIn: checkIn.add(const Duration(days: 1)),
-        ),
-      ];
-
-      final json = const JsonBackupCodec().encode(
-        records: importedRecords,
-        types: importedTypes,
+      final payload = BackupPayload(
+        settings: settings,
+        categories: const [
+          moto,
+          car,
+        ],
+        services: const [
+          basic,
+          Service(
+            id: 9,
+            name: 'Lavado completo',
+            basePrice: 15000,
+            durationMinutes: 60,
+          ),
+        ],
+        prices: const [
+          ServicePrice(serviceId: 9, categoryId: 2, price: 18000),
+        ],
+        orders: [
+          completedOrder(),
+          completedOrder(ticket: 'LB-0002', categoryId: 2).copyWith(
+            items: const [
+              WashOrderItem(
+                serviceId: 9,
+                serviceName: 'Lavado completo',
+                unitPrice: 15000,
+              ),
+            ],
+          ),
+        ],
       );
 
-      final parking = FakeParkingRepository(records: [existingRecord]);
-      final types = FakeVehicleTypeRepository(types: const [car]);
-
-      final useCase = ImportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: types,
-        backupCodecs: codecs,
+      final json = const JsonBackupCodec().encode(payload);
+      final useCase = buildImport(
+        categories: categories,
+        services: services,
+        orders: existingOrders,
       );
 
       final result = await useCase(json);
 
       expect(result.isSuccess, isTrue);
       expect(result.valueOrNull, 1);
-      expect(parking.addAllCalls, 1);
-      expect(parking.getRecordKeysCalls, 1);
-      expect(types.getAllCalls, 1);
-      expect(types.addAllCalls, 1);
 
-      final bus = types.types.firstWhere((type) => type.name == 'Bus');
-      expect(bus.id, isNotNull);
-      expect(bus.isCustom, isTrue);
-
-      final imported = parking.records
-          .firstWhere((record) => record.personName == 'Nuevo');
-      expect(imported.vehicleTypeId, bus.id);
-      expect(parking.records, hasLength(2));
+      final imported = existingOrders.orders
+          .firstWhere((order) => order.ticketNumber == 'LB-0002');
+      final newCar = categories.categories.firstWhere(
+        (category) => category.name == 'Automóvil',
+      );
+      final newService = services.services.firstWhere(
+        (service) => service.name == 'Lavado completo',
+      );
+      expect(imported.categoryId, newCar.id);
+      expect(imported.items.single.serviceId, newService.id);
+      expect(
+        services.prices.any(
+          (price) =>
+              price.serviceId == newService.id &&
+              price.categoryId == newCar.id &&
+              price.price == 18000,
+        ),
+        isTrue,
+      );
     });
 
-    test('sigue importando respaldos CSV antiguos', () async {
-      final csv = const CsvBackupCodec().encode(
-        records: [completedRecord(plate: 'LEGACY', personName: 'Viejo')],
-        types: const [car],
+    test('importa un respaldo CSV completo', () async {
+      final payload = BackupPayload(
+        settings: settings,
+        categories: const [moto],
+        services: const [basic],
+        orders: [completedOrder(ticket: 'CSV-1')],
       );
+      final csv = const CsvBackupCodec().encode(payload);
+      final orders = FakeWashOrderRepository();
 
-      final parking = FakeParkingRepository();
-      final types = FakeVehicleTypeRepository(types: const [car]);
-
-      final useCase = ImportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: types,
-        backupCodecs: codecs,
-      );
-
+      final useCase = buildImport(orders: orders);
       final result = await useCase(csv);
 
       expect(result.isSuccess, isTrue);
       expect(result.valueOrNull, 1);
-      expect(parking.records.single.plate, 'LEGACY');
+      expect(orders.orders.single.ticketNumber, 'CSV-1');
     });
 
-    test('devuelve cero si el contenido no tiene registros', () async {
-      final parking = FakeParkingRepository();
-      final types = FakeVehicleTypeRepository();
-
-      final useCase = ImportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: types,
-        backupCodecs: codecs,
-      );
+    test('falla si el contenido no tiene datos', () async {
+      final useCase = buildImport();
 
       final result = await useCase('contenido,inválido\n');
 
-      expect(result.isSuccess, isTrue);
-      expect(result.valueOrNull, 0);
-      expect(parking.addAllCalls, 0);
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull, isA<BackupException>());
     });
 
     test('falla con un JSON mal formado sin tocar la base', () async {
-      final parking = FakeParkingRepository();
+      final orders = FakeWashOrderRepository();
+      final useCase = buildImport(orders: orders);
 
-      final useCase = ImportBackup(
-        parkingRepository: parking,
-        vehicleTypeRepository: FakeVehicleTypeRepository(),
-        backupCodecs: codecs,
-      );
-
-      final result = await useCase('{ "records": [ ');
+      final result = await useCase('{ "orders": [ ');
 
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<BackupException>());
-      expect(parking.addAllCalls, 0);
-      expect(parking.getRecordKeysCalls, 0);
+      expect(orders.orders, isEmpty);
     });
   });
 }

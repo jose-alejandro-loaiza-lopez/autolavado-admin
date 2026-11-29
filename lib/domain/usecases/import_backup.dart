@@ -1,59 +1,63 @@
 import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
-import '../entities/parking_record.dart';
-import '../entities/vehicle_type.dart';
-import '../repositories/parking_repository.dart';
-import '../repositories/vehicle_type_repository.dart';
+import '../entities/service.dart';
+import '../entities/service_price.dart';
+import '../entities/vehicle_category.dart';
+import '../entities/wash_order.dart';
+import '../entities/wash_order_item.dart';
+import '../repositories/business_settings_repository.dart';
+import '../repositories/service_repository.dart';
+import '../repositories/vehicle_category_repository.dart';
+import '../repositories/wash_order_repository.dart';
 import '../services/backup_codec.dart';
 
-/// Restaura un respaldo sin duplicar registros.
+/// Restaura un respaldo sin duplicar catálogo ni órdenes.
 ///
 /// Acepta archivos JSON y CSV; el formato se detecta por el contenido.
-/// Optimización clave: en lugar de consultar la base por cada fila, hace una
-/// sola lectura del catálogo, una sola lectura de las claves existentes y un
-/// solo lote de inserción.
 class ImportBackup {
   ImportBackup({
-    required ParkingRepository parkingRepository,
-    required VehicleTypeRepository vehicleTypeRepository,
+    required BusinessSettingsRepository settingsRepository,
+    required VehicleCategoryRepository categoryRepository,
+    required ServiceRepository serviceRepository,
+    required WashOrderRepository orderRepository,
     required BackupCodecRegistry backupCodecs,
-  })  : _parkingRepository = parkingRepository,
-        _vehicleTypeRepository = vehicleTypeRepository,
+  })  : _settingsRepository = settingsRepository,
+        _categoryRepository = categoryRepository,
+        _serviceRepository = serviceRepository,
+        _orderRepository = orderRepository,
         _backupCodecs = backupCodecs;
 
-  final ParkingRepository _parkingRepository;
-  final VehicleTypeRepository _vehicleTypeRepository;
+  final BusinessSettingsRepository _settingsRepository;
+  final VehicleCategoryRepository _categoryRepository;
+  final ServiceRepository _serviceRepository;
+  final WashOrderRepository _orderRepository;
   final BackupCodecRegistry _backupCodecs;
 
   Future<Result<int>> call(String content) async {
     try {
       final payload = _backupCodecs.detect(content).decode(content);
 
-      final (existingTypes, existingKeys) = await (
-        _vehicleTypeRepository.getAll(),
-        _parkingRepository.getRecordKeys(),
-      ).wait;
+      if (payload.isEmpty) {
+        return const Failure(
+          BackupException('El archivo no contiene datos para importar'),
+        );
+      }
 
-      final typeIdMap = await _restoreTypes(
-        payload.types,
-        existingTypes,
+      if (payload.settings != null) {
+        await _settingsRepository.save(payload.settings!);
+      }
+
+      final categoryMap = await _restoreCategories(payload.categories);
+      final serviceMap = await _restoreServices(payload.services);
+      await _restorePrices(payload.prices, categoryMap, serviceMap);
+
+      final imported = await _restoreOrders(
+        payload.orders,
+        categoryMap,
+        serviceMap,
       );
 
-      final newRecords = <ParkingRecord>[];
-      for (final record in payload.records) {
-        final mappedTypeId =
-            typeIdMap[record.vehicleTypeId] ?? record.vehicleTypeId;
-        final candidate = record.copyWith(vehicleTypeId: mappedTypeId);
-        if (existingKeys.add(candidate.identityKey)) {
-          newRecords.add(candidate);
-        }
-      }
-
-      if (newRecords.isNotEmpty) {
-        await _parkingRepository.addAll(newRecords);
-      }
-
-      return Success(newRecords.length);
+      return Success(imported);
     } on AppException catch (error) {
       return Failure(error);
     } catch (_) {
@@ -61,48 +65,173 @@ class ImportBackup {
     }
   }
 
-  Future<Map<int, int>> _restoreTypes(
-    List<VehicleType> importedTypes,
-    List<VehicleType> existingTypes,
+  Future<Map<int, int>> _restoreCategories(
+    List<VehicleCategory> imported,
   ) async {
-    final byName = <String, VehicleType>{};
-    for (final type in existingTypes) {
-      byName[type.name.trim().toLowerCase()] = type;
-    }
+    final existing = await _categoryRepository.getAll();
+    final byName = <String, int>{
+      for (final category in existing)
+        if (category.id != null) _key(category.name): category.id!,
+    };
 
-    final typeIdMap = <int, int>{};
-    final newTypes = <VehicleType>[];
+    final idMap = <int, int>{};
+    final newCategories = <VehicleCategory>[];
     final oldIds = <int>[];
 
-    for (final type in importedTypes) {
-      final oldId = type.id;
+    for (final category in imported) {
+      final oldId = category.id;
       if (oldId == null) continue;
 
-      final existing = byName[type.name.trim().toLowerCase()];
-      if (existing?.id != null) {
-        typeIdMap[oldId] = existing!.id!;
+      final match = byName[_key(category.name)];
+      if (match != null) {
+        idMap[oldId] = match;
         continue;
       }
 
-      newTypes.add(
-        VehicleType(
-          name: type.name,
-          pricingType: type.pricingType,
-          price: type.price,
-          isCustom: type.isCustom,
-          isDefault: type.isDefault,
+      newCategories.add(
+        VehicleCategory(
+          name: category.name,
+          isActive: category.isActive,
+          sortOrder: category.sortOrder,
         ),
       );
       oldIds.add(oldId);
     }
 
-    if (newTypes.isNotEmpty) {
-      final newIds = await _vehicleTypeRepository.addAll(newTypes);
+    if (newCategories.isNotEmpty) {
+      final newIds = await _categoryRepository.addAll(newCategories);
       for (var i = 0; i < newIds.length && i < oldIds.length; i++) {
-        typeIdMap[oldIds[i]] = newIds[i];
+        idMap[oldIds[i]] = newIds[i];
       }
     }
 
-    return typeIdMap;
+    return idMap;
   }
+
+  Future<Map<int, int>> _restoreServices(List<Service> imported) async {
+    final existing = await _serviceRepository.getAll();
+    final byName = <String, int>{
+      for (final service in existing)
+        if (service.id != null) _key(service.name): service.id!,
+    };
+
+    final idMap = <int, int>{};
+    final newServices = <Service>[];
+    final oldIds = <int>[];
+
+    for (final service in imported) {
+      final oldId = service.id;
+      if (oldId == null) continue;
+
+      final match = byName[_key(service.name)];
+      if (match != null) {
+        idMap[oldId] = match;
+        continue;
+      }
+
+      newServices.add(
+        Service(
+          name: service.name,
+          description: service.description,
+          basePrice: service.basePrice,
+          durationMinutes: service.durationMinutes,
+          isActive: service.isActive,
+          sortOrder: service.sortOrder,
+          colorValue: service.colorValue,
+        ),
+      );
+      oldIds.add(oldId);
+    }
+
+    if (newServices.isNotEmpty) {
+      final newIds = await _serviceRepository.addAll(newServices);
+      for (var i = 0; i < newIds.length && i < oldIds.length; i++) {
+        idMap[oldIds[i]] = newIds[i];
+      }
+    }
+
+    return idMap;
+  }
+
+  Future<void> _restorePrices(
+    List<ServicePrice> prices,
+    Map<int, int> categoryMap,
+    Map<int, int> serviceMap,
+  ) async {
+    for (final price in prices) {
+      final serviceId = serviceMap[price.serviceId] ?? price.serviceId;
+      final categoryId = categoryMap[price.categoryId] ?? price.categoryId;
+      await _serviceRepository.setPrice(
+        ServicePrice(
+          serviceId: serviceId,
+          categoryId: categoryId,
+          price: price.price,
+        ),
+      );
+    }
+  }
+
+  Future<int> _restoreOrders(
+    List<WashOrder> orders,
+    Map<int, int> categoryMap,
+    Map<int, int> serviceMap,
+  ) async {
+    if (orders.isEmpty) return 0;
+
+    final existing = await _orderRepository.getAll();
+    final keys = <String>{
+      for (final order in existing) _orderKey(order),
+    };
+
+    final toInsert = <WashOrder>[];
+    for (final order in orders) {
+      if (!keys.add(_orderKey(order))) continue;
+
+      final items = order.items
+          .map(
+            (item) => WashOrderItem(
+              serviceId: item.serviceId == null
+                  ? null
+                  : serviceMap[item.serviceId] ?? item.serviceId,
+              serviceName: item.serviceName,
+              unitPrice: item.unitPrice,
+              quantity: item.quantity,
+            ),
+          )
+          .toList();
+
+      toInsert.add(
+        WashOrder(
+          ticketNumber: order.ticketNumber,
+          customerName: order.customerName,
+          plate: order.plate,
+          categoryId: order.categoryId == null
+              ? null
+              : categoryMap[order.categoryId] ?? order.categoryId,
+          status: order.status,
+          createdAt: order.createdAt,
+          startedAt: order.startedAt,
+          completedAt: order.completedAt,
+          subtotal: order.subtotal,
+          discount: order.discount,
+          tax: order.tax,
+          total: order.total,
+          paymentMethod: order.paymentMethod,
+          notes: order.notes,
+          items: items,
+        ),
+      );
+    }
+
+    for (final order in toInsert) {
+      await _orderRepository.add(order);
+    }
+
+    return toInsert.length;
+  }
+
+  String _key(String value) => value.trim().toLowerCase();
+
+  String _orderKey(WashOrder order) =>
+      '${order.ticketNumber}|${order.createdAt.toIso8601String()}';
 }

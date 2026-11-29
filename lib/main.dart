@@ -12,7 +12,7 @@ Future<void> main() async {
   await themeController.initialize();
 
   runApp(
-    ParkingApp(
+    AutolavadoApp(
       dependencies: dependencies,
       themeController: themeController,
     ),

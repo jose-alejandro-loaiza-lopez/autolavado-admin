@@ -227,43 +227,6 @@ void main() {
     expect(payload.services.single.isActive, isTrue);
   });
 
-  test('convierte los registros del respaldo de parqueadero', () {
-    const json = '''
-{
-  "format": "autolavado_admin_backup",
-  "schemaVersion": 2,
-  "vehicleTypes": [],
-  "records": [
-    {
-      "vehicleTypeId": 1,
-      "plate": "abc123",
-      "personName": "Ana",
-      "checkIn": "2026-06-15T08:00:00.000",
-      "checkOut": "2026-06-15T09:00:00.000",
-      "totalAmount": 5000,
-      "isActive": false
-    },
-    {
-      "vehicleTypeId": 1,
-      "personName": "",
-      "checkIn": "2026-06-15T08:00:00.000"
-    }
-  ]
-}
-''';
-
-    final payload = codec.decode(json);
-
-    expect(payload.orders, hasLength(1));
-    final order = payload.orders.single;
-    expect(order.ticketNumber, startsWith('LEG-'));
-    expect(order.customerName, 'Ana');
-    expect(order.plate, 'ABC123');
-    expect(order.status, OrderStatus.completed);
-    expect(order.total, 5000);
-    expect(order.items.single.serviceName, 'Registro de parqueadero');
-  });
-
   test('un objeto sin datos produce un respaldo vacío', () {
     final payload = codec.decode('{}');
 

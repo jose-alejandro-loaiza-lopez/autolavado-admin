@@ -61,4 +61,4 @@ historial.
 2. Catálogo de categorías, servicios y precios por categoría. ✅
 3. Órdenes con múltiples servicios y cobro. ✅
 4. Historial, reportes y respaldos adaptados. ✅
-5. Retiro del dominio heredado de parqueadero y renombrado de la interfaz. ✅
+5. Versión 1.0.0 lista para distribución. ✅

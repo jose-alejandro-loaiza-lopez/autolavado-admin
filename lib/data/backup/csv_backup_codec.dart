@@ -25,7 +25,6 @@ class CsvBackupCodec implements BackupCodec {
   static const String _priceMarker = '__PRECIO__';
   static const String _orderMarker = '__ORDEN__';
   static const String _itemMarker = '__ITEM__';
-  static const String _legacyRecordMarker = '__REG__';
 
   @override
   BackupFormat get format => BackupFormat.csv;
@@ -176,7 +175,6 @@ class CsvBackupCodec implements BackupCodec {
     final prices = <ServicePrice>[];
     final orderRows = <List<Object?>>[];
     final itemsByTicket = <String, List<WashOrderItem>>{};
-    final legacyOrders = <WashOrder>[];
 
     for (final row in rows) {
       if (row.isEmpty) continue;
@@ -209,10 +207,6 @@ class CsvBackupCodec implements BackupCodec {
                 .putIfAbsent(parsed.$1, () => [])
                 .add(parsed.$2);
           }
-        case _legacyRecordMarker:
-          if (_isHeader(row, 'vehicle_type_id')) continue;
-          final order = _parseLegacyRecord(row, legacyOrders.length + 1);
-          if (order != null) legacyOrders.add(order);
       }
     }
 
@@ -228,42 +222,7 @@ class CsvBackupCodec implements BackupCodec {
       categories: categories,
       services: services,
       prices: prices,
-      orders: [...orders, ...legacyOrders],
-    );
-  }
-
-  /// Convierte un registro del respaldo antiguo de parqueadero en una orden
-  /// completada, para conservar el historial al migrar de aplicación.
-  WashOrder? _parseLegacyRecord(List<Object?> row, int index) {
-    if (row.length < 8) return null;
-
-    final customerName = row[3].toString().trim();
-    final plate = row[2].toString().trim().toUpperCase();
-    final checkIn = DateTime.tryParse(row[5].toString());
-    if (checkIn == null || (customerName.isEmpty && plate.isEmpty)) {
-      return null;
-    }
-
-    final checkOut = DateTime.tryParse(row[6].toString());
-    final total = double.tryParse(row[7].toString()) ?? 0;
-
-    return WashOrder(
-      ticketNumber: 'LEG-${checkIn.millisecondsSinceEpoch}-$index',
-      customerName: customerName,
-      plate: plate,
-      status: OrderStatus.completed,
-      createdAt: checkIn,
-      startedAt: checkIn,
-      completedAt: checkOut ?? checkIn,
-      subtotal: total,
-      total: total,
-      notes: 'Importado de parqueadero',
-      items: [
-        WashOrderItem(
-          serviceName: 'Registro de parqueadero',
-          unitPrice: total,
-        ),
-      ],
+      orders: orders,
     );
   }
 

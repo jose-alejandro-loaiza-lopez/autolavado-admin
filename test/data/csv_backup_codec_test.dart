@@ -126,26 +126,6 @@ void main() {
     expect(payload.orders.single.ticketNumber, 'AL-1');
   });
 
-  test('convierte los registros del respaldo antiguo de parqueadero', () {
-    const csv = '__TIPO__,id,name,pricing_type,price,is_custom,is_default\r\n'
-        '__TIPO__,1,Carro,per_hour,5000,0,1\r\n'
-        '__REG__,vehicle_type_id,plate,person_name,cedula,check_in,check_out,'
-        'total\r\n'
-        '__REG__,1,abc123,Ana,999,2026-06-15T08:00:00.000,'
-        '2026-06-15T09:00:00.000,5000\r\n';
-
-    final payload = codec.decode(csv);
-
-    expect(payload.orders, hasLength(1));
-    final order = payload.orders.single;
-    expect(order.ticketNumber, startsWith('LEG-'));
-    expect(order.customerName, 'Ana');
-    expect(order.plate, 'ABC123');
-    expect(order.status, OrderStatus.completed);
-    expect(order.completedAt, DateTime(2026, 6, 15, 9));
-    expect(order.total, 5000);
-  });
-
   test('un CSV vacío produce un respaldo vacío', () {
     final payload = codec.decode('');
 

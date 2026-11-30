@@ -177,7 +177,7 @@ dart run flutter_launcher_icons
 
 ## Base de datos
 
-SQLite con esquema versión `5`:
+SQLite con esquema versión `1`:
 
 - `vehicle_categories`: `id`, `name`, `is_active`, `sort_order`.
 - `services`: `id`, `name`, `description`, `base_price`, `duration_minutes`,
@@ -189,9 +189,6 @@ SQLite con esquema versión `5`:
 - `wash_order_items`: `id`, `order_id`, `service_id`, `service_name`,
   `unit_price`, `quantity`.
 
-Las tablas heredadas de parqueadero (`parking_records`, `vehicle_types`) se
-eliminan automáticamente al actualizar desde versiones anteriores.
-
 ## Respaldos
 
 Al exportar se puede elegir entre dos formatos:
@@ -201,7 +198,7 @@ Al exportar se puede elegir entre dos formatos:
   ```json
   {
     "format": "autolavado_admin_backup",
-    "schemaVersion": 3,
+    "schemaVersion": 1,
     "exportedAt": "2026-11-28T10:00:00.000",
     "settings": {},
     "categories": [],
@@ -216,9 +213,7 @@ Al exportar se puede elegir entre dos formatos:
 
 Al importar, el formato se detecta automáticamente por el contenido. La
 importación reutiliza categorías y servicios existentes por nombre, remapea los
-identificadores y evita duplicar órdenes. Los respaldos de la versión anterior de
-parqueadero (JSON o CSV) se convierten en órdenes históricas completadas para no
-perder la información.
+identificadores y evita duplicar órdenes.
 
 ## Dependencias principales
 

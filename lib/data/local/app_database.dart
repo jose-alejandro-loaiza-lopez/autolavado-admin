@@ -20,7 +20,6 @@ class AppDatabase {
       path,
       version: AppConstants.dbVersion,
       onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
     );
   }
 
@@ -28,25 +27,6 @@ class AppDatabase {
     await _createCatalogTables(db);
     await _createOrderTables(db);
     await _seedDefaultCatalog(db);
-  }
-
-  Future<void> _onUpgrade(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    if (oldVersion < 3) {
-      await _createCatalogTables(db);
-      await _seedDefaultCatalog(db);
-    }
-    if (oldVersion < 4) {
-      await _createOrderTables(db);
-    }
-    if (oldVersion < 5) {
-      // La versión de parqueadero ya no forma parte de la aplicación.
-      await db.execute('DROP TABLE IF EXISTS parking_records');
-      await db.execute('DROP TABLE IF EXISTS vehicle_types');
-    }
   }
 
   Future<void> _createCatalogTables(Database db) async {

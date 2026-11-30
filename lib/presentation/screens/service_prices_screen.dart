@@ -138,50 +138,15 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
     if (id == null) return;
 
     final initial = widget.controller.priceFor(widget.service, id);
-    final controller = TextEditingController(text: initial.toString());
-    final formKey = GlobalKey<FormState>();
 
     final value = await showDialog<double>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Precio para ${category.name}'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Precio',
-              border: OutlineInputBorder(),
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            validator: (text) {
-              final parsed = double.tryParse(text?.trim() ?? '');
-              if (parsed == null || parsed < 0) return 'Valor inválido';
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.pop(
-                dialogContext,
-                double.parse(controller.text.trim()),
-              );
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
+      builder: (_) => _PriceDialog(
+        categoryName: category.name,
+        initialPrice: initial,
       ),
     );
 
-    controller.dispose();
     if (value == null || !mounted) return;
 
     final result = await widget.controller.setPrice(
@@ -214,5 +179,81 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
           SnackBar(content: Text(error.message)),
         );
     }
+  }
+}
+
+/// Diálogo para editar el precio de una categoría.
+///
+/// El controlador de texto vive en el estado del diálogo para que se libere
+/// cuando la ruta termine su animación de salida. Si se crea fuera de
+/// `showDialog` y se libera al recibir el resultado, el campo de texto lo usa
+/// después de `dispose` y Flutter lanza una cascada de errores.
+class _PriceDialog extends StatefulWidget {
+  const _PriceDialog({
+    required this.categoryName,
+    required this.initialPrice,
+  });
+
+  final String categoryName;
+  final double initialPrice;
+
+  @override
+  State<_PriceDialog> createState() => _PriceDialogState();
+}
+
+class _PriceDialogState extends State<_PriceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialPrice.toString());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Precio para ${widget.categoryName}'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Precio',
+            border: OutlineInputBorder(),
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (text) {
+            final parsed = double.tryParse(text?.trim() ?? '');
+            if (parsed == null || parsed < 0) return 'Valor inválido';
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.pop(
+              context,
+              double.parse(_controller.text.trim()),
+            );
+          },
+          child: const Text('Guardar'),
+        ),
+      ],
+    );
   }
 }

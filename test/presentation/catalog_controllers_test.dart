@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/core/result/result.dart';
+import 'package:autolavado_admin/domain/entities/business_settings.dart';
 import 'package:autolavado_admin/domain/entities/service.dart';
 import 'package:autolavado_admin/domain/entities/vehicle_category.dart';
 import 'package:autolavado_admin/presentation/controllers/services_controller.dart';
@@ -110,6 +111,23 @@ void main() {
       );
 
       expect(result, isA<Failure<void>>());
+    });
+
+    test('formatea los precios con la moneda configurada', () async {
+      final harness = TestHarness(
+        services: const [basic],
+        settings: const BusinessSettings(
+          currencySymbol: 'USD ',
+          currencyLocale: 'en_US',
+          currencyDecimals: 2,
+        ),
+      );
+      final controller = build(harness);
+
+      await controller.load();
+
+      expect(controller.formatCurrency(1500), contains('USD'));
+      expect(controller.formatCurrency(1500), contains('1,500.00'));
     });
 
     test('valida y agrega un servicio nuevo', () async {

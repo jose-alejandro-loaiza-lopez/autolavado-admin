@@ -1,12 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/data/backup/csv_backup_codec.dart';
 import 'package:autolavado_admin/domain/entities/app_theme_mode.dart';
+import 'package:autolavado_admin/domain/entities/business_settings.dart';
 import 'package:autolavado_admin/domain/entities/order_status.dart';
 import 'package:autolavado_admin/domain/entities/payment_method.dart';
 import 'package:autolavado_admin/domain/entities/service.dart';
 import 'package:autolavado_admin/domain/entities/wash_order.dart';
 import 'package:autolavado_admin/domain/entities/wash_order_item.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
+import 'package:autolavado_admin/presentation/controllers/order_history_controller.dart';
+import 'package:autolavado_admin/presentation/controllers/order_report_controller.dart';
 import 'package:autolavado_admin/presentation/controllers/settings_controller.dart';
 import 'package:autolavado_admin/presentation/controllers/theme_controller.dart';
 
@@ -15,22 +18,22 @@ import '../support/test_harness.dart';
 void main() {
   final now = DateTime(2026, 6, 15, 10);
 
-  group('SettingsController', () {
-    WashOrder order({String ticket = 'AL-0001'}) => WashOrder(
-          ticketNumber: ticket,
-          customerName: 'Ana',
-          plate: 'ABC123',
-          status: OrderStatus.completed,
-          createdAt: now,
-          completedAt: now,
-          subtotal: 8000,
-          total: 8000,
-          paymentMethod: PaymentMethod.cash,
-          items: const [
-            WashOrderItem(serviceName: 'Lavado básico', unitPrice: 8000),
-          ],
-        );
+  WashOrder order({String ticket = 'AL-0001'}) => WashOrder(
+        ticketNumber: ticket,
+        customerName: 'Ana',
+        plate: 'ABC123',
+        status: OrderStatus.completed,
+        createdAt: now,
+        completedAt: now,
+        subtotal: 8000,
+        total: 8000,
+        paymentMethod: PaymentMethod.cash,
+        items: const [
+          WashOrderItem(serviceName: 'Lavado básico', unitPrice: 8000),
+        ],
+      );
 
+  group('SettingsController', () {
     SettingsController build(TestHarness harness) => SettingsController(
           exportBackup: harness.dependencies.exportBackup,
           importBackup: harness.dependencies.importBackup,
@@ -101,6 +104,58 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(harness.washOrders.orders, isEmpty);
+    });
+  });
+
+  group('OrderHistoryController', () {
+    test('formatea los montos con la moneda configurada', () async {
+      final harness = TestHarness(
+        orders: [order()],
+        settings: const BusinessSettings(
+          currencySymbol: 'USD ',
+          currencyLocale: 'en_US',
+          currencyDecimals: 2,
+        ),
+        now: now,
+      );
+      final controller = OrderHistoryController(
+        getOrderHistory: harness.dependencies.getOrderHistory,
+        deleteOrder: harness.dependencies.deleteOrder,
+        getBusinessSettings: harness.dependencies.getBusinessSettings,
+        initialDate: now,
+      );
+
+      await controller.load();
+
+      expect(controller.orders, hasLength(1));
+      expect(controller.settings.currencySymbol, 'USD ');
+      expect(controller.formatCurrency(1500), contains('USD'));
+      expect(controller.formatCurrency(1500), contains('1,500.00'));
+    });
+  });
+
+  group('OrderReportController', () {
+    test('formatea los montos con la moneda configurada', () async {
+      final harness = TestHarness(
+        orders: [order()],
+        settings: const BusinessSettings(
+          currencySymbol: 'USD ',
+          currencyLocale: 'en_US',
+          currencyDecimals: 2,
+        ),
+        now: now,
+      );
+      final controller = OrderReportController(
+        getOrderReport: harness.dependencies.getOrderReport,
+        getBusinessSettings: harness.dependencies.getBusinessSettings,
+        initialDate: now,
+      );
+
+      await controller.load();
+
+      expect(controller.report?.summary.total, 8000);
+      expect(controller.formatCurrency(1500), contains('USD'));
+      expect(controller.formatCurrency(1500), contains('1,500.00'));
     });
   });
 

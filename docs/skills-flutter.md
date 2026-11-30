@@ -1,52 +1,81 @@
-# Skills de Flutter para el desarrollo asistido
+# Skills móviles para el desarrollo asistido
 
 Este proyecto usa el ecosistema de *skills* de agentes para apoyar el desarrollo
-del frontend Flutter. Los skills son paquetes de instrucciones que el agente
+móvil (Flutter y Android). Los skills son paquetes de instrucciones que el agente
 carga cuando la tarea coincide con su descripción.
+
+## Alcance: solo este repositorio
+
+Los skills viven **dentro del repositorio**, en `.agents/skills/`, y se registran
+en `skills-lock.json`. Ya **no están instalados a nivel global (usuario)**, por
+lo que no aparecen en otros proyectos y se versionan junto con este código.
+
+```text
+autolavado_admin/
+├── .agents/
+│   └── skills/
+│       ├── flutter-add-integration-test/
+│       ├── ...
+│       └── mobile-android-design/
+└── skills-lock.json
+```
+
+OpenCode (y otros agentes compatibles) detectan los skills del proyecto al
+iniciar la sesión. Si un skill recién instalado no aparece en la lista, hay que
+reiniciar la sesión del agente.
 
 ## Skills instalados
 
-Todos provienen del repositorio oficial [`flutter/agent-plugins`](https://github.com/flutter/agent-plugins)
-y se instalaron a nivel global (usuario) con el CLI de skills:
-
-```bash
-npx skills add flutter/agent-plugins@<skill> -g -y
-```
-
-| Skill | Qué aporta | Uso en este proyecto |
+| Skill | Fuente | Qué aporta |
 | --- | --- | --- |
-| `flutter-apply-architecture-best-practices` | Arquitectura por capas UI / lógica / datos. | Mantener la separación `presentation` → `domain` → `data` y revisar nuevas pantallas. |
-| `flutter-build-responsive-layout` | `LayoutBuilder`, `MediaQuery` y `Expanded/Flexible`. | Adaptar órdenes, historial y reportes a móvil y tablet. |
-| `flutter-fix-layout-issues` | Corrección de overflows y restricciones no acotadas. | Errores de `RenderFlex overflowed` en formularios y tablas. |
-| `flutter-add-widget-test` | Pruebas de widgets con `WidgetTester`. | Validar renderizado e interacción de pantallas y componentes. |
-| `flutter-add-integration-test` | Pruebas de flujo con `integration_test`. | Flujos completos: crear orden → iniciar → cobrar → historial. |
-| `flutter-add-widget-preview` | Previews interactivos con `previews.dart`. | Iterar componentes visuales sin ejecutar la app completa. |
-| `flutter-setup-declarative-routing` | Navegación declarativa con `go_router`. | Opcional: deep links o historial de navegación si se necesita. |
-| `flutter-setup-localization` | `flutter_localizations`, `intl` y `l10n.yaml`. | Opcional: preparar la app para más idiomas además del español. |
+| `flutter-apply-architecture-best-practices` | `flutter/agent-plugins` | Arquitectura por capas UI / lógica / datos. |
+| `flutter-build-responsive-layout` | `flutter/agent-plugins` | `LayoutBuilder`, `MediaQuery` y `Expanded/Flexible`. |
+| `flutter-fix-layout-issues` | `flutter/agent-plugins` | Corrección de overflows y restricciones no acotadas. |
+| `flutter-add-widget-test` | `flutter/agent-plugins` | Pruebas de widgets con `WidgetTester`. |
+| `flutter-add-integration-test` | `flutter/agent-plugins` | Pruebas de flujo con `integration_test`. |
+| `flutter-add-widget-preview` | `flutter/agent-plugins` | Previews interactivos con `previews.dart`. |
+| `flutter-setup-declarative-routing` | `flutter/agent-plugins` | Navegación declarativa con `go_router` (opcional). |
+| `flutter-setup-localization` | `flutter/agent-plugins` | `flutter_localizations`, `intl` y `l10n.yaml` (opcional). |
+| `edge-to-edge` | `android/skills` | Soporte edge-to-edge y manejo de insets en Android. |
+| `compose-ui` | `new-silvermoon/awesome-android-agent-skills` | Buenas prácticas de Jetpack Compose. |
+| `compose-performance-audit` | `new-silvermoon/awesome-android-agent-skills` | Auditoría de rendimiento en Compose. |
+| `kotlin-patterns` | `affaan-m/ecc` | Kotlin idiomático y seguridad ante nulos. |
+| `kotlin-coroutines-flows` | `affaan-m/ecc` | Corrutinas y Flow en Android/KMP. |
+| `kotlin-testing` | `affaan-m/ecc` | Pruebas con Kotest, MockK y cobertura. |
+| `mobile-android-design` | `wshobson/agents` | Material Design 3 y patrones de apps Android. |
 
-Los dos últimos son capacidades disponibles, pero **no se aplicaron todavía**:
-la app usa navegación imperativa y textos en español directamente en la interfaz.
+Los skills de Android/Kotlin/Compose están disponibles para cuando se toque el
+lado nativo (`android/`) o se reutilicen patrones de la plataforma. Los de routing
+y localización de Flutter son capacidades disponibles, pero **no se aplicaron
+todavía**: la app usa navegación imperativa y textos en español directamente en
+la interfaz.
 
 ## Gestión de los skills
 
+Todos los comandos se ejecutan **desde la raíz del repositorio** y sin `-g`, para
+que operen sobre el alcance del proyecto:
+
 ```bash
-# Ver los skills instalados
-npx skills list -g
+# Ver los skills del proyecto
+npx skills list
 
-# Actualizar todos los skills globales
-npx skills update -g
+# Actualizar los skills del proyecto
+npx skills update -p
 
-# Buscar otros skills de Flutter
-npx skills find flutter
+# Agregar un skill al proyecto (repetir -s por cada skill)
+npx skills add flutter/agent-plugins -s flutter-add-widget-test -y
+
+# Quitar un skill del proyecto
+npx skills remove flutter-add-widget-test -y
 ```
 
-OpenCode detecta los skills instalados al iniciar la sesión. Si un skill recién
-instalado no aparece en la lista, hay que reiniciar la sesión del agente.
+Al agregar skills se actualizan `.agents/skills/` y `skills-lock.json`; ambos
+deben commitearse.
 
 ## Criterios de selección
 
-- Se prefirieron los skills oficiales del equipo de Flutter, con decenas de miles
-  de instalaciones.
+- Se prefirieron los skills oficiales del equipo de Flutter y de Android, más
+  paquetes de referencia con muchas instalaciones.
 - Se descartaron skills de UI de autores comunitarios con pocas instalaciones
   (menos de 1K), salvo que se requiera una capacidad muy específica.
 - Los skills de routing y localización se documentan como opcionales para no

@@ -165,6 +165,21 @@ Cubren, entre otros: cálculo de totales con impuesto, ciclo de vida de la orden
 reportes agrupados, exportación e importación de respaldos en ambos formatos,
 mapeo de filas y navegación principal.
 
+## Desarrollo asistido con skills de Flutter
+
+El proyecto tiene instalados skills oficiales del equipo de Flutter para apoyar
+el frontend: arquitectura por capas, layouts responsivos, corrección de errores
+de layout, pruebas de widgets e integración, previews de componentes, navegación
+declarativa y localización.
+
+```bash
+npx skills list -g       # Ver skills instalados
+npx skills update -g     # Actualizar skills globales
+```
+
+El detalle de cada skill, su uso previsto y los criterios de selección están en
+[`docs/skills-flutter.md`](docs/skills-flutter.md).
+
 ## Ícono de la aplicación
 
 El ícono se genera con `flutter_launcher_icons` a partir de

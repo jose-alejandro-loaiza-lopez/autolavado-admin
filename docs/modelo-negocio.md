@@ -59,10 +59,11 @@ historial.
 2. **En proceso**: la orden aparece en el panel con el tiempo transcurrido.
 3. **Cobro**: se confirman los servicios, se aplica descuento/impuesto, se elige
    el método de pago y se muestra el **comprobante de pago**.
-4. **Mensajería**: desde el ticket o el comprobante se puede compartir una
-   **imagen** del documento por WhatsApp, WhatsApp Business o Telegram usando el
-   celular del cliente. El texto del recibo también se puede seleccionar y
-   copiar.
+4. **Mensajería**: desde el ticket o el comprobante se envía una **imagen** del
+   documento directamente al WhatsApp del celular registrado (WhatsApp o
+   WhatsApp Business, según la preferencia). Si no hay celular o se configuró
+   Telegram, se abre la hoja de compartir del sistema. El texto del recibo
+   también se puede seleccionar y copiar.
 5. **Historial y reportes**: consulta por fecha, texto y estado.
 
 ## Fases de implementación

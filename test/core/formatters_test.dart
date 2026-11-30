@@ -56,6 +56,29 @@ void main() {
     expect(formatted, '12.500 \$');
   });
 
+  test('coloca el símbolo a la izquierda aunque el locale lo ponga a la '
+      'derecha', () {
+    final formatted = Formatters.currency(
+      12500,
+      symbol: r'$',
+      locale: 'es_CO',
+    );
+
+    expect(formatted, r'$ 12.500');
+    expect(formatted.indexOf(r'$'), 0);
+  });
+
+  test('respeta el formato nativo cuando ya usa la posición pedida', () {
+    final formatted = Formatters.currency(
+      12500,
+      symbol: r'$',
+      locale: 'en_US',
+      symbolOnLeft: true,
+    );
+
+    expect(formatted, r'$12,500');
+  });
+
   test('capitaliza la primera letra', () {
     expect(Formatters.capitalize('carro'), 'Carro');
     expect(Formatters.capitalize(''), '');

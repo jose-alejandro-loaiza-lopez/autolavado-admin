@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/di/app_scope.dart';
+import '../../core/platform/whatsapp_image_share.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/messaging_app.dart';
@@ -95,10 +96,25 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
       );
 
       // Se comparte únicamente la imagen del recibo, sin texto adicional.
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'image/png')],
-        subject: '$_documentTitle ${widget.order.ticketNumber}',
-      );
+      final settings = _settings ?? const BusinessSettings();
+      final phone = widget.order.customerPhone;
+      var sharedDirectly = false;
+      if (phone.isNotEmpty) {
+        sharedDirectly = await WhatsAppImageShare.share(
+          path: file.path,
+          phone: phone,
+          app: settings.messagingApp,
+        );
+      }
+
+      // Si no hay celular, la app configurada no es WhatsApp o no está
+      // instalada, se abre la hoja de compartir del sistema.
+      if (!sharedDirectly) {
+        await Share.shareXFiles(
+          [XFile(file.path, mimeType: 'image/png')],
+          subject: '$_documentTitle ${widget.order.ticketNumber}',
+        );
+      }
     } catch (_) {
       if (mounted) _showMessage('No se pudo compartir el recibo');
     } finally {
@@ -137,34 +153,6 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: BusinessLogo(
-                            logoBase64: settings?.logoBase64 ?? '',
-                            size: 88,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          settings?.businessName ?? 'Autolavado',
-                          textAlign: TextAlign.center,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                        ),
-                        if (settings != null && settings.address.isNotEmpty)
-                          Text(
-                            settings.address,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        if (settings != null && settings.phone.isNotEmpty)
-                          Text(
-                            settings.phone,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        const SizedBox(height: 12),
                         Text(
                           _documentTitle,
                           textAlign: TextAlign.center,
@@ -228,6 +216,36 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
+                        const SizedBox(height: 16),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: BusinessLogo(
+                            logoBase64: settings?.logoBase64 ?? '',
+                            size: 72,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          settings?.businessName ?? 'Autolavado',
+                          textAlign: TextAlign.center,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                        ),
+                        if (settings != null && settings.address.isNotEmpty)
+                          Text(
+                            settings.address,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        if (settings != null && settings.phone.isNotEmpty)
+                          Text(
+                            settings.phone,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),
@@ -239,29 +257,19 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Se compartirá una imagen del recibo.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _isSending ? null : _shareReceipt,
-                      icon: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.share),
-                      label: Text('Enviar por ${messagingApp.label}'),
-                    ),
-                  ),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _isSending ? null : _shareReceipt,
+                  icon: _isSending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.share),
+                  label: Text('Enviar por ${messagingApp.label}'),
+                ),
               ),
             ),
           ),

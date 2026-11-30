@@ -32,14 +32,16 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 - Al cobrar se muestra el **comprobante de pago** con el resumen de la orden.
 
 ### Ticket de ingreso y comprobante de pago
-- Logo y datos del negocio en ambos documentos. El logo se configura en
+- Logo y datos del negocio al pie de ambos documentos. El logo se configura en
   Ajustes y, si no se elige uno, se usa el ícono de la aplicación.
 - Datos del negocio, cliente, celular, cédula, placa y servicios.
 - Totales, método de pago y notas.
 - Aviso para reclamar el vehículo (orden abierta) o confirmación de pago.
 - Texto seleccionable para copiar cualquier dato del recibo.
-- Botón que comparte **una imagen del recibo** (sin texto) por WhatsApp,
-  WhatsApp Business o Telegram, según la preferencia configurada en Ajustes.
+- Botón que envía **una imagen del recibo directamente al WhatsApp del celular
+  registrado** (WhatsApp o WhatsApp Business, según la preferencia). Si el
+  cliente no tiene celular o se configuró Telegram, se abre la hoja de compartir
+  del sistema para elegir el contacto.
 
 ### Historial
 - Órdenes filtradas por rango de fechas.
@@ -140,6 +142,7 @@ lib/
 │   ├── di/app_dependencies.dart     # Composition root: repositorios y casos de uso
 │   ├── di/app_scope.dart            # Acceso a las dependencias desde los widgets
 │   ├── error/app_exception.dart     # Jerarquía de errores tipados
+│   ├── platform/                    # Canal nativo para enviar el recibo a WhatsApp
 │   ├── result/result.dart           # Result<T>: Success / Failure
 │   ├── theme/app_theme.dart         # Temas claro y oscuro
 │   └── utils/                       # Clock y formateadores de moneda/fecha/duración

@@ -15,9 +15,13 @@ class Formatters {
   /// el negocio sin perder los valores por defecto de la aplicación.
   ///
   /// [symbolOnLeft] permite mostrar `$12.500` o `12.500$` según la preferencia
-  /// del negocio. El símbolo va pegado al número; el locale solo aporta los
-  /// separadores y los decimales, porque `es_CO` hereda de `es` (España) un
-  /// patrón que ubica el símbolo a la derecha.
+  /// del negocio. El locale solo aporta los separadores y los decimales.
+  ///
+  /// `intl` no incluye datos numéricos para `es_CO` (ni para la mayoría de
+  /// locales de Latinoamérica) y los resuelve con el patrón de `es` (España),
+  /// que ubica el símbolo a la derecha. Es un vacío conocido del paquete:
+  /// https://github.com/dart-lang/i18n/issues/854. Por eso la posición se
+  /// aplica explícitamente y no se usa `NumberFormat.currency`.
   static String currency(
     double amount, {
     String? symbol,

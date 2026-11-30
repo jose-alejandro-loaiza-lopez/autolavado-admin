@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/error/app_exception.dart';
 import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/messaging_app.dart';
 import '../../domain/entities/order_status.dart';
 import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/service.dart';
@@ -19,7 +20,7 @@ class JsonBackupCodec implements BackupCodec {
   const JsonBackupCodec();
 
   /// Versión del esquema de respaldo.
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   /// Marca que identifica un archivo de respaldo de la aplicación.
   static const String formatMarker = 'autolavado_admin_backup';
@@ -43,8 +44,11 @@ class JsonBackupCodec implements BackupCodec {
           'currencySymbol': payload.settings!.currencySymbol,
           'currencyLocale': payload.settings!.currencyLocale,
           'currencyDecimals': payload.settings!.currencyDecimals,
+          'currencySymbolOnLeft': payload.settings!.currencySymbolOnLeft,
           'taxRate': payload.settings!.taxRate,
           'ticketPrefix': payload.settings!.ticketPrefix,
+          'messagingApp': payload.settings!.messagingApp.dbValue,
+          'defaultCountryCode': payload.settings!.defaultCountryCode,
         },
       'categories': [
         for (final category in payload.categories)
@@ -81,6 +85,8 @@ class JsonBackupCodec implements BackupCodec {
           {
             'ticketNumber': order.ticketNumber,
             'customerName': order.customerName,
+            'customerPhone': order.customerPhone,
+            'customerId': order.customerId,
             'plate': order.plate,
             'categoryId': order.categoryId,
             'status': order.status.dbValue,
@@ -155,8 +161,13 @@ class JsonBackupCodec implements BackupCodec {
           _string(row['currencyLocale']) ?? defaults.currencyLocale,
       currencyDecimals:
           _int(row['currencyDecimals']) ?? defaults.currencyDecimals,
+      currencySymbolOnLeft:
+          _bool(row['currencySymbolOnLeft'], fallback: true),
       taxRate: _double(row['taxRate']) ?? defaults.taxRate,
       ticketPrefix: _string(row['ticketPrefix']) ?? defaults.ticketPrefix,
+      messagingApp: MessagingApp.fromDb(_string(row['messagingApp'])),
+      defaultCountryCode:
+          _string(row['defaultCountryCode']) ?? defaults.defaultCountryCode,
     );
   }
 
@@ -232,6 +243,8 @@ class JsonBackupCodec implements BackupCodec {
     return WashOrder(
       ticketNumber: ticket,
       customerName: _string(row['customerName']) ?? '',
+      customerPhone: _string(row['customerPhone']) ?? '',
+      customerId: _string(row['customerId']) ?? '',
       plate: _string(row['plate']) ?? '',
       categoryId: _int(row['categoryId']),
       status: OrderStatus.fromDb(_string(row['status'])),

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/di/app_scope.dart';
 import '../../core/result/result.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/messaging_app.dart';
 import '../controllers/business_settings_controller.dart';
 
 /// Formulario para adaptar la aplicación al negocio del usuario.
@@ -26,10 +28,14 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
   final _symbolController = TextEditingController();
-  final _localeController = TextEditingController();
   final _decimalsController = TextEditingController();
   final _taxController = TextEditingController();
   final _prefixController = TextEditingController();
+  final _countryCodeController = TextEditingController();
+
+  String _currencyLocale = 'es_CO';
+  bool _currencySymbolOnLeft = true;
+  MessagingApp _messagingApp = MessagingApp.whatsapp;
 
   @override
   void didChangeDependencies() {
@@ -65,10 +71,13 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     _addressController.text = settings.address;
     _phoneController.text = settings.phone;
     _symbolController.text = settings.currencySymbol;
-    _localeController.text = settings.currencyLocale;
     _decimalsController.text = settings.currencyDecimals.toString();
     _taxController.text = settings.taxRate.toString();
     _prefixController.text = settings.ticketPrefix;
+    _countryCodeController.text = settings.defaultCountryCode;
+    _currencyLocale = settings.currencyLocale;
+    _currencySymbolOnLeft = settings.currencySymbolOnLeft;
+    _messagingApp = settings.messagingApp;
     setState(() {});
   }
 
@@ -79,10 +88,10 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     _addressController.dispose();
     _phoneController.dispose();
     _symbolController.dispose();
-    _localeController.dispose();
     _decimalsController.dispose();
     _taxController.dispose();
     _prefixController.dispose();
+    _countryCodeController.dispose();
     super.dispose();
   }
 
@@ -165,14 +174,18 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 3,
-                        child: TextFormField(
-                          controller: _localeController,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _currencyLocale,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Formato regional',
-                            hintText: 'es_CO',
                             border: OutlineInputBorder(),
                           ),
-                          validator: _required,
+                          items: _localeItems(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() => _currencyLocale = value);
+                          },
                         ),
                       ),
                     ],
@@ -222,6 +235,74 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  DropdownButtonFormField<bool>(
+                    initialValue: _currencySymbolOnLeft,
+                    decoration: const InputDecoration(
+                      labelText: 'Posición del símbolo',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: true,
+                        child: Text('Izquierda · \$ 12.500'),
+                      ),
+                      DropdownMenuItem(
+                        value: false,
+                        child: Text('Derecha · 12.500 \$'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _currencySymbolOnLeft = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPreview(context),
+                  const SizedBox(height: 24),
+                  _sectionTitle(context, 'Mensajería y facturación'),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<MessagingApp>(
+                    initialValue: _messagingApp,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Aplicación para enviar el recibo',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: MessagingApp.values
+                        .map(
+                          (app) => DropdownMenuItem(
+                            value: app,
+                            child: Text(app.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _messagingApp = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _countryCodeController,
+                    decoration: const InputDecoration(
+                      labelText: 'Código de país para celulares',
+                      hintText: '+57',
+                      helperText: 'Se antepone al celular del cliente',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.phone,
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      final digits = text.replaceAll('+', '');
+                      if (digits.isEmpty ||
+                          digits.length > 4 ||
+                          int.tryParse(digits) == null) {
+                        return 'Ej. +57';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _prefixController,
                     decoration: const InputDecoration(
@@ -237,8 +318,6 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 12),
-                  _buildPreview(context),
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     onPressed: controller.isSaving
@@ -255,6 +334,21 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     );
   }
 
+  List<DropdownMenuItem<String>> _localeItems() {
+    final formats = [...AppConstants.regionalFormats];
+    if (!formats.any((format) => format.locale == _currencyLocale)) {
+      formats.insert(0, (locale: _currencyLocale, label: _currencyLocale));
+    }
+    return formats
+        .map(
+          (format) => DropdownMenuItem(
+            value: format.locale,
+            child: Text(format.label),
+          ),
+        )
+        .toList();
+  }
+
   Widget _sectionTitle(BuildContext context, String text) {
     return Text(
       text,
@@ -268,9 +362,6 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     final symbol = _symbolController.text.trim().isEmpty
         ? r'$'
         : _symbolController.text.trim();
-    final locale = _localeController.text.trim().isEmpty
-        ? 'es_CO'
-        : _localeController.text.trim();
     final decimals = int.tryParse(_decimalsController.text.trim()) ?? 0;
 
     return Card(
@@ -286,8 +377,9 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                 'Vista previa: ${Formatters.currency(
                   12500,
                   symbol: symbol,
-                  locale: locale,
+                  locale: _currencyLocale,
                   decimalDigits: decimals,
+                  symbolOnLeft: _currencySymbolOnLeft,
                 )}',
               ),
             ),
@@ -305,10 +397,13 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
       address: _addressController.text,
       phone: _phoneController.text,
       currencySymbol: _symbolController.text,
-      currencyLocale: _localeController.text,
+      currencyLocale: _currencyLocale,
       currencyDecimals: int.parse(_decimalsController.text.trim()),
+      currencySymbolOnLeft: _currencySymbolOnLeft,
       taxRate: double.parse(_taxController.text.trim()),
       ticketPrefix: _prefixController.text,
+      messagingApp: _messagingApp,
+      defaultCountryCode: _countryCodeController.text,
     );
 
     final result = await controller.save(settings);

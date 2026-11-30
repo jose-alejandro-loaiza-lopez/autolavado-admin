@@ -26,6 +26,8 @@ class WashOrder {
     this.id,
     required this.ticketNumber,
     this.customerName = '',
+    this.customerPhone = '',
+    this.customerId = '',
     this.plate = '',
     this.categoryId,
     this.status = OrderStatus.pending,
@@ -44,6 +46,12 @@ class WashOrder {
   final int? id;
   final String ticketNumber;
   final String customerName;
+
+  /// Celular del cliente en formato internacional (por ejemplo `+573001234567`).
+  final String customerPhone;
+
+  /// Documento de identidad del cliente (cédula, DNI, etc.).
+  final String customerId;
   final String plate;
   final int? categoryId;
   final OrderStatus status;
@@ -61,8 +69,13 @@ class WashOrder {
   bool get isOpen => status.isOpen;
 
   /// Texto normalizado usado por el buscador de la interfaz.
-  String get searchableText =>
-      [ticketNumber, customerName, plate].join(' ').toLowerCase();
+  String get searchableText => [
+        ticketNumber,
+        customerName,
+        customerPhone,
+        customerId,
+        plate,
+      ].join(' ').toLowerCase();
 
   bool matchesQuery(String query) {
     final normalized = query.trim().toLowerCase();
@@ -92,6 +105,8 @@ class WashOrder {
     int? id,
     String? ticketNumber,
     String? customerName,
+    String? customerPhone,
+    String? customerId,
     String? plate,
     int? categoryId,
     OrderStatus? status,
@@ -110,6 +125,8 @@ class WashOrder {
       id: id ?? this.id,
       ticketNumber: ticketNumber ?? this.ticketNumber,
       customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      customerId: customerId ?? this.customerId,
       plate: plate ?? this.plate,
       categoryId: categoryId ?? this.categoryId,
       status: status ?? this.status,
@@ -133,6 +150,8 @@ class WashOrder {
         other.id == id &&
         other.ticketNumber == ticketNumber &&
         other.customerName == customerName &&
+        other.customerPhone == customerPhone &&
+        other.customerId == customerId &&
         other.plate == plate &&
         other.categoryId == categoryId &&
         other.status == status &&
@@ -162,6 +181,8 @@ class WashOrder {
         id,
         ticketNumber,
         customerName,
+        customerPhone,
+        customerId,
         plate,
         categoryId,
         status,

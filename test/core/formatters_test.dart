@@ -45,6 +45,17 @@ void main() {
     expect(formatted, isNot(contains(',00')));
   });
 
+  test('permite colocar el símbolo a la derecha', () {
+    final formatted = Formatters.currency(
+      12500,
+      symbol: r'$',
+      locale: 'es_CO',
+      symbolOnLeft: false,
+    );
+
+    expect(formatted, '12.500 \$');
+  });
+
   test('capitaliza la primera letra', () {
     expect(Formatters.capitalize('carro'), 'Carro');
     expect(Formatters.capitalize(''), '');

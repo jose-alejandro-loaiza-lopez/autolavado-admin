@@ -54,6 +54,7 @@ class OpenOrdersController extends BaseController {
         symbol: _settings.currencySymbol,
         locale: _settings.currencyLocale,
         decimalDigits: _settings.currencyDecimals,
+        symbolOnLeft: _settings.currencySymbolOnLeft,
       );
 
   String get query => _query;

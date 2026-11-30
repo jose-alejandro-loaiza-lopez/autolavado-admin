@@ -13,6 +13,7 @@ import '../widgets/error_state.dart';
 import '../widgets/search_field.dart';
 import '../widgets/stat_card.dart';
 import 'new_order_screen.dart';
+import 'order_receipt_screen.dart';
 
 /// Pantalla principal: órdenes abiertas del autolavado.
 class OpenOrdersScreen extends StatefulWidget {
@@ -234,9 +235,11 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
                   ),
                 ],
               ),
-              if (order.customerName.isNotEmpty || order.plate.isNotEmpty)
+              if (order.customerName.isNotEmpty ||
+                  order.plate.isNotEmpty ||
+                  order.customerPhone.isNotEmpty)
                 Text(
-                  [order.customerName, order.plate]
+                  [order.customerName, order.customerPhone, order.plate]
                       .where((text) => text.isNotEmpty)
                       .join(' · '),
                   style: Theme.of(context).textTheme.bodyMedium,
@@ -312,8 +315,19 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
       discount: input.discount,
       notes: input.notes,
     );
-    if (!mounted) return;
-    _showResult(result, success: 'Orden ${order.ticketNumber} cobrada');
+    if (!mounted || !context.mounted) return;
+
+    switch (result) {
+      case Success<WashOrder>(:final value):
+        _showMessage('Orden ${order.ticketNumber} cobrada');
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => OrderReceiptScreen(order: value),
+          ),
+        );
+      case Failure<WashOrder>(:final error):
+        _showMessage(error.message);
+    }
   }
 
   Future<void> _confirmCancel(
@@ -411,10 +425,15 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
     final created = await Navigator.of(context).push<WashOrder>(
       MaterialPageRoute(builder: (_) => const NewOrderScreen()),
     );
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
     if (created != null) {
       _showMessage('Orden ${created.ticketNumber} creada');
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => OrderReceiptScreen(order: created),
+        ),
+      );
     }
-    _controller?.load();
+    if (mounted) _controller?.load();
   }
 }

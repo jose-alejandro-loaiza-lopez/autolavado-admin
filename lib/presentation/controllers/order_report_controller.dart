@@ -37,6 +37,7 @@ class OrderReportController extends BaseController {
         symbol: _settings.currencySymbol,
         locale: _settings.currencyLocale,
         decimalDigits: _settings.currencyDecimals,
+        symbolOnLeft: _settings.currencySymbolOnLeft,
       );
 
   Future<void> load() async {

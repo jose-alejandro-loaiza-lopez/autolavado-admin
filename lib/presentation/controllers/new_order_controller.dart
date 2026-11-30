@@ -41,6 +41,8 @@ class NewOrderController extends BaseController {
 
   final Map<int, int> _selected = {};
   String _customerName = '';
+  String _customerPhone = '';
+  String _customerId = '';
   String _plate = '';
   int? _categoryId;
   String _notes = '';
@@ -59,11 +61,31 @@ class NewOrderController extends BaseController {
         symbol: _settings.currencySymbol,
         locale: _settings.currencyLocale,
         decimalDigits: _settings.currencyDecimals,
+        symbolOnLeft: _settings.currencySymbolOnLeft,
       );
 
   int? get categoryId => _categoryId;
 
   String get customerName => _customerName;
+
+  String get customerPhone => _customerPhone;
+
+  String get customerId => _customerId;
+
+  /// Celular completo con el código de país configurado.
+  ///
+  /// El formulario muestra el código como prefijo y el usuario escribe el
+  /// número local; si escribe el número completo con `+`, se respeta.
+  String get fullCustomerPhone {
+    final raw = _customerPhone.trim();
+    if (raw.isEmpty) return '';
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '';
+    if (raw.startsWith('+')) return '+$digits';
+    final code = _settings.defaultCountryCode.replaceAll(RegExp(r'\D'), '');
+    if (code.isNotEmpty && digits.startsWith(code)) return '+$digits';
+    return '+$code$digits';
+  }
 
   String get plate => _plate;
 
@@ -135,6 +157,16 @@ class NewOrderController extends BaseController {
     notify();
   }
 
+  void setCustomerPhone(String value) {
+    _customerPhone = value;
+    notify();
+  }
+
+  void setCustomerId(String value) {
+    _customerId = value;
+    notify();
+  }
+
   void setPlate(String value) {
     _plate = value;
     notify();
@@ -190,6 +222,8 @@ class NewOrderController extends BaseController {
     return _createOrder(
       items: items,
       customerName: _customerName,
+      customerPhone: fullCustomerPhone,
+      customerId: _customerId,
       plate: _plate,
       categoryId: _categoryId,
       notes: _notes,

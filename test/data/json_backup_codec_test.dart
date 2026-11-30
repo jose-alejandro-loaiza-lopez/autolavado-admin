@@ -5,6 +5,7 @@ import 'package:autolavado_admin/core/error/app_exception.dart';
 import 'package:autolavado_admin/data/backup/csv_backup_codec.dart';
 import 'package:autolavado_admin/data/backup/json_backup_codec.dart';
 import 'package:autolavado_admin/domain/entities/business_settings.dart';
+import 'package:autolavado_admin/domain/entities/messaging_app.dart';
 import 'package:autolavado_admin/domain/entities/order_status.dart';
 import 'package:autolavado_admin/domain/entities/payment_method.dart';
 import 'package:autolavado_admin/domain/entities/service.dart';
@@ -27,8 +28,11 @@ void main() {
     currencySymbol: r'$',
     currencyLocale: 'es_CO',
     currencyDecimals: 0,
+    currencySymbolOnLeft: false,
     taxRate: 19,
     ticketPrefix: 'LB',
+    messagingApp: MessagingApp.telegram,
+    defaultCountryCode: '+52',
   );
 
   const categories = [
@@ -62,6 +66,8 @@ void main() {
     WashOrder(
       ticketNumber: 'LB-0001',
       customerName: 'Ana, "La Jefa"',
+      customerPhone: '+573001234567',
+      customerId: '1020304050',
       plate: 'ABC123',
       categoryId: 2,
       status: OrderStatus.completed,
@@ -126,6 +132,9 @@ void main() {
     expect(payload.settings?.businessName, 'Lavado El Brillo');
     expect(payload.settings?.taxRate, 19);
     expect(payload.settings?.ticketPrefix, 'LB');
+    expect(payload.settings?.currencySymbolOnLeft, isFalse);
+    expect(payload.settings?.messagingApp, MessagingApp.telegram);
+    expect(payload.settings?.defaultCountryCode, '+52');
 
     expect(payload.categories, hasLength(2));
     expect(payload.categories.last.name, 'Automóvil');
@@ -140,6 +149,8 @@ void main() {
     final first = payload.orders.first;
     expect(first.ticketNumber, 'LB-0001');
     expect(first.customerName, 'Ana, "La Jefa"');
+    expect(first.customerPhone, '+573001234567');
+    expect(first.customerId, '1020304050');
     expect(first.status, OrderStatus.completed);
     expect(first.paymentMethod, PaymentMethod.cash);
     expect(first.completedAt, completedAt);

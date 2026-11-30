@@ -9,7 +9,8 @@ no la aplicación**.
 
 ### `BusinessSettings`
 Datos editables del negocio: nombre, dirección, teléfono, moneda (símbolo,
-locale y decimales), impuesto (%) y prefijo de factura.
+locale, decimales y posición del símbolo), impuesto (%), prefijo de factura,
+aplicación de mensajería preferida y código de país para los celulares.
 
 ### `VehicleCategory`
 Categorías de vehículo configurables (Moto, Automóvil, Camioneta, SUV...). Cada
@@ -26,9 +27,10 @@ la combinación servicio + categoría, se usa el precio base del servicio. Esto
 permite una matriz de precios sin duplicar servicios.
 
 ### `WashOrder`
-Una visita o turno. Guarda cliente, placa, categoría de vehículo, estado
-(`pending`, `inProgress`, `completed`, `canceled`), fechas, subtotal, descuento,
-impuesto, total, método de pago y notas.
+Una visita o turno. Guarda el nombre del cliente (obligatorio), celular con
+código de país, cédula, placa, categoría de vehículo, estado (`pending`,
+`inProgress`, `completed`, `canceled`), fechas, subtotal, descuento, impuesto,
+total, método de pago y notas.
 
 ### `WashOrderItem`
 Cada servicio incluido en la orden. Guarda una **instantánea** del nombre y del
@@ -45,15 +47,20 @@ historial.
 4. Los reportes agrupan por servicio, categoría, método de pago y fecha.
 5. El respaldo incluye configuración, catálogo y órdenes.
 6. La base de datos es local y el respaldo es JSON (con CSV opcional legible).
+7. El nombre del cliente es el único dato obligatorio de la orden; el celular
+   se guarda en formato internacional usando el código de país configurado.
 
 ## Flujo principal
 
-1. **Nuevo ingreso**: elegir categoría de vehículo, placa/cliente y uno o más
-   servicios. La app muestra el total estimado y la duración aproximada.
+1. **Nuevo ingreso**: escribir el nombre del cliente (obligatorio), su celular y
+   cédula si se desea, elegir categoría/placa y marcar uno o más servicios. La
+   app muestra el total estimado y abre el recibo para reclamar el vehículo.
 2. **En proceso**: la orden aparece en el panel con el tiempo transcurrido.
 3. **Cobro**: se confirman los servicios, se aplica descuento/impuesto, se elige
-   el método de pago y se genera la factura.
-4. **Historial y reportes**: consulta por fecha, texto y estado.
+   el método de pago y se muestra el recibo de pago.
+4. **Mensajería**: desde el recibo se puede enviar el resumen por WhatsApp,
+   WhatsApp Business o Telegram usando el celular del cliente.
+5. **Historial y reportes**: consulta por fecha, texto y estado.
 
 ## Fases de implementación
 

@@ -7,23 +7,40 @@ class Formatters {
   const Formatters._();
 
   static final Map<String, NumberFormat> _currencyCache = {};
+  static final Map<String, NumberFormat> _numberCache = {};
 
   static final DateFormat _dateTime = DateFormat('dd/MM/yyyy HH:mm');
   static final DateFormat _date = DateFormat('dd/MM/yyyy');
 
   /// Formatea un monto. Los parámetros permiten usar la moneda configurada por
   /// el negocio sin perder los valores por defecto de la aplicación.
+  ///
+  /// [symbolOnLeft] permite mostrar `$ 12.500` o `12.500 $` según la
+  /// preferencia regional del negocio.
   static String currency(
     double amount, {
     String? symbol,
     String? locale,
     int? decimalDigits,
+    bool symbolOnLeft = true,
   }) {
     final effectiveSymbol = symbol ?? AppConstants.currencySymbol;
     final effectiveLocale = locale ?? 'es_CO';
     final effectiveDigits = decimalDigits ?? 0;
-    final key = '$effectiveLocale|$effectiveSymbol|$effectiveDigits';
 
+    if (!symbolOnLeft) {
+      final key = 'number|$effectiveLocale|$effectiveDigits';
+      final number = _numberCache.putIfAbsent(
+        key,
+        () => NumberFormat.decimalPatternDigits(
+          locale: effectiveLocale,
+          decimalDigits: effectiveDigits,
+        ),
+      );
+      return '${number.format(amount)} $effectiveSymbol';
+    }
+
+    final key = '$effectiveLocale|$effectiveSymbol|$effectiveDigits';
     final formatter = _currencyCache.putIfAbsent(
       key,
       () => NumberFormat.currency(

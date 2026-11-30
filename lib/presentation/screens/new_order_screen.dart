@@ -24,7 +24,10 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   bool _initialized = false;
   bool _isSubmitting = false;
 
+  final _formKey = GlobalKey<FormState>();
   final _customerController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _idController = TextEditingController();
   final _plateController = TextEditingController();
   final _notesController = TextEditingController();
   final _discountController = TextEditingController();
@@ -56,6 +59,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   @override
   void dispose() {
     _customerController.dispose();
+    _phoneController.dispose();
+    _idController.dispose();
     _plateController.dispose();
     _notesController.dispose();
     _discountController.dispose();
@@ -107,132 +112,174 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        TextFormField(
-          controller: _customerController,
-          decoration: const InputDecoration(
-            labelText: 'Cliente',
-            border: OutlineInputBorder(),
+    return Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextFormField(
+            controller: _customerController,
+            decoration: const InputDecoration(
+              labelText: 'Nombre del cliente *',
+              border: OutlineInputBorder(),
+            ),
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            onChanged: controller.setCustomerName,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Ingrese el nombre del cliente';
+              }
+              return null;
+            },
           ),
-          textCapitalization: TextCapitalization.words,
-          onChanged: controller.setCustomerName,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _plateController,
-                decoration: const InputDecoration(
-                  labelText: 'Placa',
-                  border: OutlineInputBorder(),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: _phoneController,
+                  decoration: InputDecoration(
+                    labelText: 'Celular',
+                    prefixText: controller.settings.defaultCountryCode,
+                    hintText: '300 123 4567',
+                    border: const OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  onChanged: controller.setCustomerPhone,
                 ),
-                textCapitalization: TextCapitalization.characters,
-                onChanged: controller.setPlate,
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                initialValue: controller.categoryId,
-                decoration: const InputDecoration(
-                  labelText: 'Categoría',
-                  border: OutlineInputBorder(),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  controller: _idController,
+                  decoration: const InputDecoration(
+                    labelText: 'Cédula',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  onChanged: controller.setCustomerId,
                 ),
-                items: controller.categories
-                    .map(
-                      (category) => DropdownMenuItem<int>(
-                        value: category.id,
-                        child: Text(category.name),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _plateController,
+                  decoration: const InputDecoration(
+                    labelText: 'Placa',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.next,
+                  onChanged: controller.setPlate,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: controller.categoryId,
+                  decoration: const InputDecoration(
+                    labelText: 'Categoría',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: controller.categories
+                      .map(
+                        (category) => DropdownMenuItem<int>(
+                          value: category.id,
+                          child: Text(category.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: controller.setCategory,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Servicios',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    )
-                    .toList(),
-                onChanged: controller.setCategory,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'Servicios',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
-        const SizedBox(height: 8),
-        ...controller.services.map(
-          (service) => _buildServiceTile(controller, service),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _discountController,
-                decoration: const InputDecoration(
-                  labelText: 'Descuento',
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (value) => controller.setDiscount(
-                  double.tryParse(value.trim()) ?? 0,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                controller: _notesController,
-                decoration: const InputDecoration(
-                  labelText: 'Notas',
-                  border: OutlineInputBorder(),
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: controller.setNotes,
+              Text(
+                '${controller.items.length} seleccionado(s)',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _buildSummary(context, controller),
-      ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...controller.services.map(
+            (service) => _buildServiceCheckbox(controller, service),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _discountController,
+                  decoration: const InputDecoration(
+                    labelText: 'Descuento',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (value) => controller.setDiscount(
+                    double.tryParse(value.trim()) ?? 0,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  controller: _notesController,
+                  decoration: const InputDecoration(
+                    labelText: 'Notas',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: controller.setNotes,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildSummary(context, controller),
+        ],
+      ),
     );
   }
 
-  Widget _buildServiceTile(NewOrderController controller, Service service) {
-    final quantity = controller.quantityFor(service);
+  Widget _buildServiceCheckbox(
+    NewOrderController controller,
+    Service service,
+  ) {
+    final selected = controller.quantityFor(service) > 0;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 3),
-      child: ListTile(
+      child: CheckboxListTile(
+        value: selected,
+        onChanged: (_) => controller.toggle(service),
+        controlAffinity: ListTileControlAffinity.leading,
         title: Text(service.name),
         subtitle: Text(
           '${controller.formatCurrency(controller.priceFor(service))} · '
           '${service.durationMinutes} min',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.remove_circle_outline),
-              onPressed: quantity > 0
-                  ? () => controller.decrement(service)
-                  : null,
-            ),
-            Text(
-              '$quantity',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline),
-              onPressed: () => controller.increment(service),
-            ),
-          ],
         ),
       ),
     );
@@ -314,6 +361,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   }
 
   Future<void> _submit(NewOrderController controller) async {
+    if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isSubmitting = true);
     final result = await controller.submit();
     if (!mounted) return;

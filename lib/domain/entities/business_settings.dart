@@ -1,8 +1,10 @@
+import 'messaging_app.dart';
+
 /// Configuración editable del negocio.
 ///
 /// Todo lo que cambia entre un autolavado y otro vive aquí: nombre, moneda,
-/// impuesto y prefijo de factura. La interfaz y los reportes deben leer estos
-/// valores en lugar de tenerlos codificados.
+/// impuesto, prefijo de factura y preferencias de mensajería. La interfaz y los
+/// reportes deben leer estos valores en lugar de tenerlos codificados.
 class BusinessSettings {
   const BusinessSettings({
     this.businessName = 'Autolavado Admin',
@@ -11,15 +13,18 @@ class BusinessSettings {
     this.currencySymbol = r'$',
     this.currencyLocale = 'es_CO',
     this.currencyDecimals = 0,
+    this.currencySymbolOnLeft = true,
     this.taxRate = 0,
     this.ticketPrefix = 'AL',
+    this.messagingApp = MessagingApp.whatsapp,
+    this.defaultCountryCode = '+57',
   });
 
   final String businessName;
   final String address;
   final String phone;
 
-  /// Símbolo que se muestra antes del monto (por ejemplo `$`).
+  /// Símbolo de la moneda (por ejemplo `$`).
   final String currencySymbol;
 
   /// Locale usado por `intl` para separadores y formato.
@@ -28,17 +33,28 @@ class BusinessSettings {
   /// Cantidad de decimales de la moneda (0 para pesos colombianos).
   final int currencyDecimals;
 
+  /// Si el símbolo se muestra a la izquierda (`$ 12.500`) o a la derecha
+  /// (`12.500 $`). En Colombia el valor por defecto es a la izquierda.
+  final bool currencySymbolOnLeft;
+
   /// Impuesto en porcentaje (0 a 100). `0` significa sin impuesto.
   final double taxRate;
 
   /// Prefijo de los números de factura (por ejemplo `AL-0001`).
   final String ticketPrefix;
 
+  /// Aplicación que se abre desde el recibo para escribirle al cliente.
+  final MessagingApp messagingApp;
+
+  /// Código de país que se antepone al celular del cliente (`+57`).
+  final String defaultCountryCode;
+
   /// Factor para aplicar el impuesto a un subtotal.
   double get taxFactor => 1 + taxRate / 100;
 
   /// Devuelve una copia con los textos recortados y normalizados.
   BusinessSettings normalized() {
+    final code = defaultCountryCode.trim();
     return BusinessSettings(
       businessName: businessName.trim(),
       address: address.trim(),
@@ -46,8 +62,13 @@ class BusinessSettings {
       currencySymbol: currencySymbol.trim(),
       currencyLocale: currencyLocale.trim(),
       currencyDecimals: currencyDecimals,
+      currencySymbolOnLeft: currencySymbolOnLeft,
       taxRate: taxRate,
       ticketPrefix: ticketPrefix.trim().toUpperCase(),
+      messagingApp: messagingApp,
+      defaultCountryCode: code.isEmpty
+          ? '+57'
+          : (code.startsWith('+') ? code : '+$code'),
     );
   }
 
@@ -58,8 +79,11 @@ class BusinessSettings {
     String? currencySymbol,
     String? currencyLocale,
     int? currencyDecimals,
+    bool? currencySymbolOnLeft,
     double? taxRate,
     String? ticketPrefix,
+    MessagingApp? messagingApp,
+    String? defaultCountryCode,
   }) {
     return BusinessSettings(
       businessName: businessName ?? this.businessName,
@@ -68,8 +92,12 @@ class BusinessSettings {
       currencySymbol: currencySymbol ?? this.currencySymbol,
       currencyLocale: currencyLocale ?? this.currencyLocale,
       currencyDecimals: currencyDecimals ?? this.currencyDecimals,
+      currencySymbolOnLeft:
+          currencySymbolOnLeft ?? this.currencySymbolOnLeft,
       taxRate: taxRate ?? this.taxRate,
       ticketPrefix: ticketPrefix ?? this.ticketPrefix,
+      messagingApp: messagingApp ?? this.messagingApp,
+      defaultCountryCode: defaultCountryCode ?? this.defaultCountryCode,
     );
   }
 
@@ -83,8 +111,11 @@ class BusinessSettings {
         other.currencySymbol == currencySymbol &&
         other.currencyLocale == currencyLocale &&
         other.currencyDecimals == currencyDecimals &&
+        other.currencySymbolOnLeft == currencySymbolOnLeft &&
         other.taxRate == taxRate &&
-        other.ticketPrefix == ticketPrefix;
+        other.ticketPrefix == ticketPrefix &&
+        other.messagingApp == messagingApp &&
+        other.defaultCountryCode == defaultCountryCode;
   }
 
   @override
@@ -95,7 +126,10 @@ class BusinessSettings {
         currencySymbol,
         currencyLocale,
         currencyDecimals,
+        currencySymbolOnLeft,
         taxRate,
         ticketPrefix,
+        messagingApp,
+        defaultCountryCode,
       );
 }

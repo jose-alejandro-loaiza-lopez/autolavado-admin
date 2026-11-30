@@ -63,6 +63,7 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
         symbol: widget.settings.currencySymbol,
         locale: widget.settings.currencyLocale,
         decimalDigits: widget.settings.currencyDecimals,
+        symbolOnLeft: widget.settings.currencySymbolOnLeft,
       );
 
   @override

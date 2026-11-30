@@ -1,6 +1,7 @@
 import 'package:csv/csv.dart';
 
 import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/messaging_app.dart';
 import '../../domain/entities/order_status.dart';
 import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/service.dart';
@@ -43,6 +44,9 @@ class CsvBackupCodec implements BackupCodec {
         'currency_decimals',
         'tax_rate',
         'ticket_prefix',
+        'currency_symbol_on_left',
+        'messaging_app',
+        'default_country_code',
       ],
       if (settings != null)
         [
@@ -55,6 +59,9 @@ class CsvBackupCodec implements BackupCodec {
           settings.currencyDecimals,
           settings.taxRate,
           settings.ticketPrefix,
+          settings.currencySymbolOnLeft ? 1 : 0,
+          settings.messagingApp.dbValue,
+          settings.defaultCountryCode,
         ],
       [
         _categoryMarker,
@@ -123,6 +130,8 @@ class CsvBackupCodec implements BackupCodec {
         'total',
         'payment_method',
         'notes',
+        'customer_phone',
+        'customer_id',
       ],
       for (final order in payload.orders)
         [
@@ -141,6 +150,8 @@ class CsvBackupCodec implements BackupCodec {
           order.total,
           order.paymentMethod.dbValue,
           order.notes,
+          order.customerPhone,
+          order.customerId,
         ],
       [
         _itemMarker,
@@ -245,6 +256,14 @@ class CsvBackupCodec implements BackupCodec {
           defaults.currencyDecimals,
       taxRate: double.tryParse(row[7].toString()) ?? defaults.taxRate,
       ticketPrefix: _text(row[8], defaults.ticketPrefix),
+      currencySymbolOnLeft:
+          row.length > 9 ? row[9].toString() != '0' : true,
+      messagingApp: MessagingApp.fromDb(
+        row.length > 10 ? row[10].toString() : null,
+      ),
+      defaultCountryCode: row.length > 11
+          ? _text(row[11], defaults.defaultCountryCode)
+          : defaults.defaultCountryCode,
     );
   }
 
@@ -318,6 +337,8 @@ class CsvBackupCodec implements BackupCodec {
       total: double.tryParse(row[12].toString()) ?? 0,
       paymentMethod: PaymentMethod.fromDb(row[13].toString()),
       notes: row[14].toString(),
+      customerPhone: row.length > 15 ? row[15].toString() : '',
+      customerId: row.length > 16 ? row[16].toString() : '',
       items: items,
     );
   }

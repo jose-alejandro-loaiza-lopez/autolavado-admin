@@ -1,4 +1,5 @@
 import '../../domain/entities/business_settings.dart';
+import '../../domain/entities/messaging_app.dart';
 
 /// Traducción entre la configuración del negocio y JSON.
 class BusinessSettingsMapper {
@@ -19,9 +20,16 @@ class BusinessSettingsMapper {
       currencyDecimals:
           (json['currencyDecimals'] as num?)?.toInt() ??
               defaults.currencyDecimals,
+      currencySymbolOnLeft:
+          json['currencySymbolOnLeft'] as bool? ??
+              defaults.currencySymbolOnLeft,
       taxRate: (json['taxRate'] as num?)?.toDouble() ?? defaults.taxRate,
       ticketPrefix:
           json['ticketPrefix'] as String? ?? defaults.ticketPrefix,
+      messagingApp: MessagingApp.fromDb(json['messagingApp'] as String?),
+      defaultCountryCode:
+          json['defaultCountryCode'] as String? ??
+              defaults.defaultCountryCode,
     );
   }
 
@@ -33,8 +41,11 @@ class BusinessSettingsMapper {
       'currencySymbol': settings.currencySymbol,
       'currencyLocale': settings.currencyLocale,
       'currencyDecimals': settings.currencyDecimals,
+      'currencySymbolOnLeft': settings.currencySymbolOnLeft,
       'taxRate': settings.taxRate,
       'ticketPrefix': settings.ticketPrefix,
+      'messagingApp': settings.messagingApp.dbValue,
+      'defaultCountryCode': settings.defaultCountryCode,
     };
   }
 }

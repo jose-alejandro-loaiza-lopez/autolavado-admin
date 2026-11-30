@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:autolavado_admin/data/backup/csv_backup_codec.dart';
 import 'package:autolavado_admin/domain/entities/business_settings.dart';
+import 'package:autolavado_admin/domain/entities/messaging_app.dart';
 import 'package:autolavado_admin/domain/entities/order_status.dart';
 import 'package:autolavado_admin/domain/entities/payment_method.dart';
 import 'package:autolavado_admin/domain/entities/service.dart';
@@ -24,8 +25,11 @@ void main() {
           currencySymbol: r'$',
           currencyLocale: 'es_CO',
           currencyDecimals: 0,
+          currencySymbolOnLeft: false,
           taxRate: 19,
           ticketPrefix: 'LB',
+          messagingApp: MessagingApp.telegram,
+          defaultCountryCode: '+52',
         ),
         categories: const [
           VehicleCategory(id: 1, name: 'Moto', sortOrder: 0),
@@ -55,6 +59,8 @@ void main() {
           WashOrder(
             ticketNumber: 'LB-0001',
             customerName: 'Ana, "La Jefa"',
+            customerPhone: '+573001234567',
+            customerId: '1020304050',
             plate: 'ABC123',
             categoryId: 2,
             status: OrderStatus.completed,
@@ -89,6 +95,9 @@ void main() {
 
     expect(payload.settings?.businessName, 'Lavado, "El Brillo"');
     expect(payload.settings?.taxRate, 19);
+    expect(payload.settings?.currencySymbolOnLeft, isFalse);
+    expect(payload.settings?.messagingApp, MessagingApp.telegram);
+    expect(payload.settings?.defaultCountryCode, '+52');
 
     expect(payload.categories, hasLength(2));
     expect(payload.categories.last.name, 'Automóvil');
@@ -102,6 +111,8 @@ void main() {
     final order = payload.orders.single;
     expect(order.ticketNumber, 'LB-0001');
     expect(order.customerName, 'Ana, "La Jefa"');
+    expect(order.customerPhone, '+573001234567');
+    expect(order.customerId, '1020304050');
     expect(order.status, OrderStatus.completed);
     expect(order.paymentMethod, PaymentMethod.cash);
     expect(order.completedAt, completedAt);

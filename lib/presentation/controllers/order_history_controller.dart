@@ -46,6 +46,7 @@ class OrderHistoryController extends BaseController {
         symbol: _settings.currencySymbol,
         locale: _settings.currencyLocale,
         decimalDigits: _settings.currencyDecimals,
+        symbolOnLeft: _settings.currencySymbolOnLeft,
       );
 
   List<WashOrder> get orders => List.unmodifiable(_orders);

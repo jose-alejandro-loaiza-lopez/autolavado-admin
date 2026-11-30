@@ -18,20 +18,29 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 
 ### Nueva orden
 - Selección de la categoría de vehículo (Moto, Automóvil, Camioneta...).
-- Datos del cliente y placa (basta con uno de los dos).
-- Selección de uno o más servicios con su precio según la categoría.
+- Nombre del cliente obligatorio; celular, cédula y placa opcionales.
+- Celular con el código de país configurado como prefijo (`+57` por defecto).
+- Selección de servicios con **checkbox**, sin contadores.
 - Descuento, impuesto configurado, notas y total estimado en vivo.
 - Generación automática del número de ticket con el prefijo del negocio.
+- Al crear la orden se abre el **recibo para reclamar el vehículo**.
 
 ### Cobro
 - Confirmación de servicios y totales.
 - Aplicación de descuento e impuesto.
 - Selección del método de pago (efectivo, tarjeta, transferencia u otro).
-- Generación de la factura y cierre de la orden.
+- Al cobrar se muestra el **recibo de pago** con el resumen de la orden.
+
+### Recibo
+- Datos del negocio, cliente, celular, cédula, placa y servicios.
+- Totales, método de pago y notas.
+- Aviso para reclamar el vehículo (orden abierta) o confirmación de pago.
+- Botón para enviar el resumen por WhatsApp, WhatsApp Business o Telegram,
+  según la preferencia configurada en Ajustes.
 
 ### Historial
 - Órdenes filtradas por rango de fechas.
-- Búsqueda por ticket, cliente o placa.
+- Búsqueda por ticket, cliente, celular, cédula o placa.
 - Consulta de la factura y eliminación de órdenes.
 
 ### Reportes
@@ -40,8 +49,9 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 - Desglose por servicio, categoría de vehículo y método de pago.
 
 ### Configuración (Ajustes)
-- **Datos del negocio**: nombre, dirección, teléfono, moneda, decimales,
-  impuesto y prefijo de factura.
+- **Datos del negocio**: nombre, dirección, teléfono, moneda, formato regional
+  (combo de locales), decimales, posición del símbolo (izquierda/derecha),
+  impuesto, prefijo de factura, aplicación de mensajería y código de país.
 - **Servicios**: catálogo con precio base, duración, color y precios
   específicos por categoría.
 - **Categorías de vehículo**: crear, editar y eliminar.
@@ -56,8 +66,9 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 
 - Cada **servicio** tiene un precio base y puede definir un precio distinto por
   **categoría de vehículo**. Si no hay precio específico se usa el base.
-- El **impuesto**, la **moneda** y el **prefijo de ticket** se configuran desde
-  la aplicación.
+- El **impuesto**, la **moneda** (incluida la posición del símbolo), el
+  **formato regional**, el **prefijo de ticket**, la **aplicación de mensajería**
+  y el **código de país** se configuran desde la aplicación.
 - Las órdenes guardan una **instantánea** del nombre y precio de cada servicio,
   por lo que editar el catálogo no altera el historial.
 - Los servicios y categorías se pueden crear, editar, desactivar o eliminar.
@@ -192,15 +203,16 @@ dart run flutter_launcher_icons
 
 ## Base de datos
 
-SQLite con esquema versión `1`:
+SQLite con esquema versión `2`:
 
 - `vehicle_categories`: `id`, `name`, `is_active`, `sort_order`.
 - `services`: `id`, `name`, `description`, `base_price`, `duration_minutes`,
   `is_active`, `sort_order`, `color_value`.
 - `service_prices`: `id`, `service_id`, `category_id`, `price`.
-- `wash_orders`: `id`, `ticket_number`, `customer_name`, `plate`, `category_id`,
-  `status`, `created_at`, `started_at`, `completed_at`, `subtotal`, `discount`,
-  `tax`, `total`, `payment_method`, `notes`.
+- `wash_orders`: `id`, `ticket_number`, `customer_name`, `customer_phone`,
+  `customer_id`, `plate`, `category_id`, `status`, `created_at`, `started_at`,
+  `completed_at`, `subtotal`, `discount`, `tax`, `total`, `payment_method`,
+  `notes`.
 - `wash_order_items`: `id`, `order_id`, `service_id`, `service_name`,
   `unit_price`, `quantity`.
 
@@ -213,7 +225,7 @@ Al exportar se puede elegir entre dos formatos:
   ```json
   {
     "format": "autolavado_admin_backup",
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "exportedAt": "2026-11-28T10:00:00.000",
     "settings": {},
     "categories": [],
@@ -242,6 +254,7 @@ identificadores y evita duplicar órdenes.
 | `csv` | Codificación/decodificación de respaldos |
 | `share_plus` | Compartir el archivo exportado |
 | `file_picker` | Seleccionar el archivo a importar |
+| `url_launcher` | Abrir WhatsApp o Telegram desde el recibo |
 | `flutter_launcher_icons` (dev) | Generar los íconos de la app |
 
 ## Licencia

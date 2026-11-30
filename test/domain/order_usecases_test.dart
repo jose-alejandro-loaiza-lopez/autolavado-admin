@@ -31,6 +31,8 @@ void main() {
       final result = await harness.dependencies.createOrder(
         items: const [basicItem, premiumItem],
         customerName: 'Ana',
+        customerPhone: '+573001234567',
+        customerId: '1020304050',
         plate: 'abc123',
         discount: 5000,
       );
@@ -39,6 +41,8 @@ void main() {
       final order = result.valueOrNull!;
       expect(order.ticketNumber, 'AL-0001');
       expect(order.plate, 'ABC123');
+      expect(order.customerPhone, '+573001234567');
+      expect(order.customerId, '1020304050');
       expect(order.status, OrderStatus.pending);
       expect(order.subtotal, 30000);
       expect(order.discount, 5000);
@@ -81,7 +85,7 @@ void main() {
       expect(result, isA<Failure<WashOrder>>());
     });
 
-    test('exige cliente o placa', () async {
+    test('exige el nombre del cliente', () async {
       final harness = TestHarness();
 
       final result = await harness.dependencies.createOrder(

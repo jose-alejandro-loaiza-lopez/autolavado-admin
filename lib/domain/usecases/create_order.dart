@@ -26,6 +26,8 @@ class CreateOrder {
   Future<Result<WashOrder>> call({
     required List<WashOrderItem> items,
     String customerName = '',
+    String customerPhone = '',
+    String customerId = '',
     String plate = '',
     int? categoryId,
     String notes = '',
@@ -40,9 +42,9 @@ class CreateOrder {
         ValidationException('Seleccione al menos un servicio'),
       );
     }
-    if (customerName.trim().isEmpty && plate.trim().isEmpty) {
+    if (customerName.trim().isEmpty) {
       return const Failure(
-        ValidationException('Ingrese el cliente o la placa'),
+        ValidationException('Ingrese el nombre del cliente'),
       );
     }
     if (validItems.any((item) => item.unitPrice < 0)) {
@@ -62,6 +64,8 @@ class CreateOrder {
       final order = WashOrder(
         ticketNumber: nextNumber,
         customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerId: customerId.trim(),
         plate: plate.trim().toUpperCase(),
         categoryId: categoryId,
         status: OrderStatus.pending,

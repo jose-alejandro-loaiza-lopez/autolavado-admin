@@ -204,6 +204,66 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: _discountController,
+                  decoration: InputDecoration(
+                    labelText: 'Descuento',
+                    suffixText:
+                        controller.discountIsPercentage ? '%' : null,
+                    border: const OutlineInputBorder(),
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (value) => controller.setDiscount(
+                    double.tryParse(value.trim()) ?? 0,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => controller.setDiscountIsPercentage(
+                    !controller.discountIsPercentage,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: controller.discountIsPercentage,
+                          onChanged: (value) => controller
+                              .setDiscountIsPercentage(value ?? false),
+                        ),
+                        const Flexible(child: Text('En %')),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _notesController,
+            decoration: const InputDecoration(
+              labelText: 'Notas',
+              border: OutlineInputBorder(),
+            ),
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: controller.setNotes,
+          ),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -224,39 +284,6 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
           const SizedBox(height: 8),
           ...controller.services.map(
             (service) => _buildServiceCheckbox(controller, service),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _discountController,
-                  decoration: const InputDecoration(
-                    labelText: 'Descuento',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (value) => controller.setDiscount(
-                    double.tryParse(value.trim()) ?? 0,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  controller: _notesController,
-                  decoration: const InputDecoration(
-                    labelText: 'Notas',
-                    border: OutlineInputBorder(),
-                  ),
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: controller.setNotes,
-                ),
-              ),
-            ],
           ),
           const SizedBox(height: 16),
           _buildSummary(context, controller),

@@ -37,6 +37,39 @@ void main() {
       expect(controller.categories, hasLength(2));
     });
 
+    test('reordena las categorías y guarda la nueva posición', () async {
+      final harness = TestHarness(
+        categories: const [
+          VehicleCategory(id: 1, name: 'Moto', sortOrder: 0),
+          VehicleCategory(id: 2, name: 'Automóvil', sortOrder: 1),
+          VehicleCategory(id: 3, name: 'Camioneta', sortOrder: 2),
+        ],
+      );
+      final controller = VehicleCategoriesController(
+        getVehicleCategories: harness.dependencies.getVehicleCategories,
+        saveVehicleCategory: harness.dependencies.saveVehicleCategory,
+        deleteVehicleCategory: harness.dependencies.deleteVehicleCategory,
+      );
+      await controller.load();
+
+      final result = await controller.reorder(2, 0);
+      expect(result.isSuccess, isTrue);
+      expect(
+        controller.categories.map((item) => item.name),
+        ['Camioneta', 'Moto', 'Automóvil'],
+      );
+
+      await controller.load();
+      expect(
+        controller.categories.map((item) => item.name),
+        ['Camioneta', 'Moto', 'Automóvil'],
+      );
+      expect(
+        controller.categories.map((item) => item.sortOrder),
+        [0, 1, 2],
+      );
+    });
+
     test('rechaza categorías sin nombre', () async {
       final harness = TestHarness();
       final controller = VehicleCategoriesController(
@@ -145,6 +178,40 @@ void main() {
       );
       expect(valid, isA<Success<Service>>());
       expect(controller.services, hasLength(1));
+    });
+
+    test('agrega los servicios nuevos al final del catálogo', () async {
+      final harness = TestHarness(services: const [basic]);
+      final controller = build(harness);
+      await controller.load();
+
+      await controller.save(const Service(name: 'Motor', basePrice: 12000));
+
+      expect(controller.services.map((item) => item.name), [
+        'Lavado básico',
+        'Motor',
+      ]);
+      expect(controller.services.map((item) => item.sortOrder), [0, 1]);
+    });
+
+    test('reordena los servicios y guarda la nueva posición', () async {
+      final harness = TestHarness(services: const [basic, premium]);
+      final controller = build(harness);
+      await controller.load();
+
+      final result = await controller.reorder(1, 0);
+      expect(result.isSuccess, isTrue);
+      expect(controller.services.map((item) => item.name), [
+        'Lavado completo',
+        'Lavado básico',
+      ]);
+
+      await controller.load();
+      expect(controller.services.map((item) => item.name), [
+        'Lavado completo',
+        'Lavado básico',
+      ]);
+      expect(controller.services.map((item) => item.sortOrder), [0, 1]);
     });
   });
 }

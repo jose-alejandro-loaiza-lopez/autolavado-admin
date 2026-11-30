@@ -56,6 +56,7 @@ class ServicesController extends BaseController {
       _services = results[0] as List<Service>;
       _prices = results[1] as List<ServicePrice>;
       _settings = results[2] as BusinessSettings;
+      _sort();
       finishLoad();
     } catch (_) {
       failLoad('No se pudieron cargar los servicios');
@@ -63,7 +64,12 @@ class ServicesController extends BaseController {
   }
 
   Future<Result<Service>> save(Service service) async {
-    final result = await _saveService(service);
+    // Un servicio nuevo se agrega al final del catálogo; el orden se ajusta
+    // luego arrastrando las tarjetas.
+    final toSave = service.id == null
+        ? service.copyWith(sortOrder: _nextSortOrder)
+        : service;
+    final result = await _saveService(toSave);
     if (result case Success<Service>(:final value)) {
       final index = _services.indexWhere((item) => item.id == value.id);
       if (index >= 0) {
@@ -75,6 +81,55 @@ class ServicesController extends BaseController {
       notify();
     }
     return result;
+  }
+
+  /// Reordena el catálogo y guarda la nueva posición de cada servicio.
+  ///
+  /// [newIndex] es el índice final ya ajustado (semántica de
+  /// `ReorderableListView.onReorderItem`).
+  Future<Result<void>> reorder(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 || oldIndex >= _services.length) {
+      return const Success(null);
+    }
+    final target = newIndex.clamp(0, _services.length - 1);
+    if (target == oldIndex) return const Success(null);
+
+    final reordered = List<Service>.from(_services);
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(target, moved);
+
+    final updated = <Service>[];
+    for (var index = 0; index < reordered.length; index++) {
+      updated.add(reordered[index].copyWith(sortOrder: index));
+    }
+
+    try {
+      for (final service in updated) {
+        final current = _services.firstWhere((item) => item.id == service.id);
+        if (current.sortOrder == service.sortOrder) continue;
+        final result = await _saveService(service);
+        if (result case Failure<Service>(:final error)) {
+          await load();
+          return Failure(error);
+        }
+      }
+      _services = updated;
+      notify();
+      return const Success(null);
+    } catch (_) {
+      await load();
+      return const Failure(
+        StorageException('No se pudo guardar el orden de los servicios'),
+      );
+    }
+  }
+
+  int get _nextSortOrder {
+    var maxOrder = -1;
+    for (final service in _services) {
+      if (service.sortOrder > maxOrder) maxOrder = service.sortOrder;
+    }
+    return maxOrder + 1;
   }
 
   Future<Result<void>> delete(Service service) async {

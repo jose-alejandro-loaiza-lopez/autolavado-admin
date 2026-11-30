@@ -47,6 +47,7 @@ class NewOrderController extends BaseController {
   int? _categoryId;
   String _notes = '';
   double _discount = 0;
+  bool _discountIsPercentage = false;
 
   List<Service> get services =>
       _services.where((service) => service.isActive).toList();
@@ -93,6 +94,9 @@ class NewOrderController extends BaseController {
 
   double get discount => _discount;
 
+  /// Indica si el descuento escrito se interpreta como porcentaje.
+  bool get discountIsPercentage => _discountIsPercentage;
+
   bool get hasSelection => _selected.isNotEmpty;
 
   int quantityFor(Service service) => _selected[service.id] ?? 0;
@@ -125,9 +129,19 @@ class NewOrderController extends BaseController {
 
   OrderTotals get totals => WashOrder.calculateTotals(
         items: items,
-        discount: _discount,
+        discount: discountAmount,
         taxRate: _settings.taxRate,
       );
+
+  /// Suma de los servicios seleccionados, sin descuentos ni impuestos.
+  double get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
+
+  /// Descuento efectivo en dinero, ya sea absoluto o porcentual.
+  double get discountAmount {
+    final base = subtotal;
+    final raw = _discountIsPercentage ? base * _discount / 100 : _discount;
+    return raw.clamp(0, base).toDouble();
+  }
 
   Future<void> load() async {
     beginLoad();
@@ -182,6 +196,12 @@ class NewOrderController extends BaseController {
     notify();
   }
 
+  void setDiscountIsPercentage(bool value) {
+    if (_discountIsPercentage == value) return;
+    _discountIsPercentage = value;
+    notify();
+  }
+
   void increment(Service service) {
     final id = service.id;
     if (id == null) return;
@@ -227,7 +247,7 @@ class NewOrderController extends BaseController {
       plate: _plate,
       categoryId: _categoryId,
       notes: _notes,
-      discount: _discount,
+      discount: discountAmount,
     );
   }
 }

@@ -79,12 +79,15 @@ class _VehicleCategoriesScreenState extends State<VehicleCategoriesScreen> {
       ),
       body: controller.isLoading && controller.categories.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
+          : ReorderableListView.builder(
               padding: const EdgeInsets.all(8),
+              buildDefaultDragHandles: false,
               itemCount: controller.categories.length,
+              onReorderItem: (oldIndex, newIndex) =>
+                  _reorder(controller, oldIndex, newIndex),
               itemBuilder: (context, index) {
                 final category = controller.categories[index];
-                return _buildCard(context, controller, category);
+                return _buildCard(context, controller, category, index);
               },
             ),
     );
@@ -94,8 +97,10 @@ class _VehicleCategoriesScreenState extends State<VehicleCategoriesScreen> {
     BuildContext context,
     VehicleCategoriesController controller,
     VehicleCategory category,
+    int index,
   ) {
     return Card(
+      key: ValueKey(category.id ?? index),
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         leading: CircleAvatar(
@@ -108,18 +113,46 @@ class _VehicleCategoriesScreenState extends State<VehicleCategoriesScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: const Tooltip(
+                message: 'Arrastrar para ordenar',
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: Icon(Icons.drag_indicator),
+                ),
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.edit, size: 20),
+              visualDensity: VisualDensity.compact,
               onPressed: () => _edit(controller, category),
             ),
             IconButton(
               icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+              visualDensity: VisualDensity.compact,
               onPressed: () => _delete(controller, category),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _reorder(
+    VehicleCategoriesController controller,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    if (newIndex == oldIndex) return;
+
+    final result = await controller.reorder(oldIndex, newIndex);
+    if (!mounted) return;
+    if (result case Failure<void>(:final error)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
   }
 
   Future<void> _add(VehicleCategoriesController controller) async {
@@ -213,7 +246,6 @@ class _VehicleCategoryDialogState extends State<_VehicleCategoryDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late bool _isActive;
-  late final TextEditingController _orderController;
 
   bool get _isEditing => widget.category != null;
 
@@ -224,15 +256,11 @@ class _VehicleCategoryDialogState extends State<_VehicleCategoryDialog> {
       text: widget.category?.name ?? '',
     );
     _isActive = widget.category?.isActive ?? true;
-    _orderController = TextEditingController(
-      text: (widget.category?.sortOrder ?? 0).toString(),
-    );
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _orderController.dispose();
     super.dispose();
   }
 
@@ -257,15 +285,6 @@ class _VehicleCategoryDialogState extends State<_VehicleCategoryDialog> {
                     value == null || value.trim().isEmpty ? 'Requerido' : null,
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _orderController,
-                decoration: const InputDecoration(
-                  labelText: 'Orden',
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Activa'),
@@ -298,7 +317,7 @@ class _VehicleCategoryDialogState extends State<_VehicleCategoryDialog> {
         id: widget.category?.id,
         name: _nameController.text.trim(),
         isActive: _isActive,
-        sortOrder: int.tryParse(_orderController.text.trim()) ?? 0,
+        sortOrder: widget.category?.sortOrder ?? 0,
       ),
     );
   }

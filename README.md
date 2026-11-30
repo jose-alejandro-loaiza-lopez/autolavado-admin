@@ -21,7 +21,8 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 - Nombre del cliente obligatorio; celular, cédula y placa opcionales.
 - Celular con el código de país configurado como prefijo (`+57` por defecto).
 - Selección de servicios con **checkbox**, sin contadores.
-- Descuento, impuesto configurado, notas y total estimado en vivo.
+- Descuento en monto o en **porcentaje** (checkbox `En %`) y notas sobre los
+  servicios; el resumen se actualiza en vivo junto con el impuesto configurado.
 - Generación automática del número de ticket con el prefijo del negocio.
 - Al crear la orden se abre el **ticket de ingreso** para reclamar el vehículo.
 
@@ -59,8 +60,9 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
   (izquierda/derecha), impuesto, prefijo de factura, aplicación de mensajería y
   código de país.
 - **Servicios**: catálogo con precio base, duración, color y precios
-  específicos por categoría.
-- **Categorías de vehículo**: crear, editar y eliminar.
+  específicos por categoría. El orden se cambia **arrastrando el ícono** de cada
+  tarjeta (con desplazamiento automático al llegar al borde de la pantalla).
+- **Categorías de vehículo**: crear, editar, eliminar y ordenar arrastrando.
 - **Tema**: claro u oscuro (se recuerda entre sesiones).
 - **Exportar respaldo**: JSON (recomendado) o CSV, con todo el historial o un
   rango personalizado; comparte el archivo.

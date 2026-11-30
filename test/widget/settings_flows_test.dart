@@ -101,6 +101,45 @@ void main() {
     expect(find.text('Camioneta'), findsOneWidget);
   });
 
+  testWidgets('reordena los servicios arrastrando el ícono', (tester) async {
+    final harness = TestHarness(
+      services: const [
+        Service(id: 1, name: 'Lavado básico', basePrice: 8000),
+        Service(id: 2, name: 'Lavado completo', basePrice: 15000, sortOrder: 1),
+      ],
+    );
+    await _pumpApp(tester, harness);
+
+    await _openSettingsSection(tester, 'Servicios');
+
+    final firstCard = find.text('Lavado básico');
+    final secondCard = find.text('Lavado completo');
+    final initialTop = tester.getTopLeft(firstCard).dy;
+    expect(initialTop, lessThan(tester.getTopLeft(secondCard).dy));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.drag_indicator).first),
+    );
+    await tester.pump();
+    for (var step = 0; step < 6; step++) {
+      await gesture.moveBy(const Offset(0, 25));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(firstCard).dy,
+      greaterThan(tester.getTopLeft(secondCard).dy),
+    );
+    final saved = {
+      for (final service in harness.services.services) service.name:
+          service.sortOrder,
+    };
+    expect(saved, {'Lavado completo': 0, 'Lavado básico': 1});
+  });
+
   testWidgets('guarda los datos del negocio sin errores', (tester) async {
     final harness = TestHarness();
     await _pumpApp(tester, harness);

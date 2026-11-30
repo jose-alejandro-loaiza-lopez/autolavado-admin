@@ -78,12 +78,15 @@ class _ServicesScreenState extends State<ServicesScreen> {
       ),
       body: controller.isLoading && controller.services.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
+          : ReorderableListView.builder(
               padding: const EdgeInsets.all(8),
+              buildDefaultDragHandles: false,
               itemCount: controller.services.length,
+              onReorderItem: (oldIndex, newIndex) =>
+                  _reorder(controller, oldIndex, newIndex),
               itemBuilder: (context, index) {
                 final service = controller.services[index];
-                return _buildCard(context, controller, service);
+                return _buildCard(context, controller, service, index);
               },
             ),
     );
@@ -93,12 +96,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
     BuildContext context,
     ServicesController controller,
     Service service,
+    int index,
   ) {
     final color = service.colorValue == null
         ? null
         : Color(service.colorValue!);
 
     return Card(
+      key: ValueKey(service.id ?? index),
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         leading: CircleAvatar(
@@ -115,23 +120,52 @@ class _ServicesScreenState extends State<ServicesScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: const Tooltip(
+                message: 'Arrastrar para ordenar',
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: Icon(Icons.drag_indicator),
+                ),
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.price_change, size: 20),
+              visualDensity: VisualDensity.compact,
               tooltip: 'Precios por categoría',
               onPressed: () => _openPrices(controller, service),
             ),
             IconButton(
               icon: const Icon(Icons.edit, size: 20),
+              visualDensity: VisualDensity.compact,
               onPressed: () => _edit(controller, service),
             ),
             IconButton(
               icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+              visualDensity: VisualDensity.compact,
               onPressed: () => _delete(controller, service),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _reorder(
+    ServicesController controller,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    if (newIndex == oldIndex) return;
+
+    final result = await controller.reorder(oldIndex, newIndex);
+    if (!mounted) return;
+    if (result case Failure<void>(:final error)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
   }
 
   void _openPrices(ServicesController controller, Service service) {
@@ -229,7 +263,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _priceController;
   late final TextEditingController _durationController;
-  late final TextEditingController _orderController;
   late bool _isActive;
 
   bool get _isEditing => widget.service != null;
@@ -248,9 +281,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _durationController = TextEditingController(
       text: (service?.durationMinutes ?? 30).toString(),
     );
-    _orderController = TextEditingController(
-      text: (service?.sortOrder ?? 0).toString(),
-    );
     _isActive = service?.isActive ?? true;
   }
 
@@ -260,7 +290,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _descriptionController.dispose();
     _priceController.dispose();
     _durationController.dispose();
-    _orderController.dispose();
     super.dispose();
   }
 
@@ -336,14 +365,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _orderController,
-                decoration: const InputDecoration(
-                  labelText: 'Orden',
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Activo'),
@@ -379,7 +400,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         basePrice: double.parse(_priceController.text.trim()),
         durationMinutes: int.parse(_durationController.text.trim()),
         isActive: _isActive,
-        sortOrder: int.tryParse(_orderController.text.trim()) ?? 0,
+        sortOrder: widget.service?.sortOrder ?? 0,
         colorValue: widget.service?.colorValue,
       ),
     );

@@ -14,12 +14,14 @@ aplicación de mensajería preferida y código de país para los celulares.
 
 ### `VehicleCategory`
 Categorías de vehículo configurables (Moto, Automóvil, Camioneta, SUV...). Cada
-una tiene nombre, estado activo y orden de visualización.
+una tiene nombre, estado activo y orden de visualización; el orden se cambia
+arrastrando las tarjetas y se guarda en `sortOrder`.
 
 ### `Service`
 Servicio facturable (Lavado básico, Lavado completo, Aspirado, Motor...). Tiene
 nombre, descripción, precio base, duración estimada en minutos, estado activo,
-orden y un color opcional para la interfaz.
+orden y un color opcional para la interfaz. Los servicios nuevos se agregan al
+final y el orden se ajusta arrastrando la tarjeta.
 
 ### `ServicePrice`
 Precio de un servicio para una categoría concreta. Si no existe una fila para

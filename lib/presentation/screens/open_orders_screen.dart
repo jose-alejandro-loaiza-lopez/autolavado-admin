@@ -138,7 +138,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
                   child: StatCard(
                     icon: Icons.attach_money,
                     label: 'Total estimado',
-                    value: Formatters.currency(controller.openTotal),
+                    value: controller.formatCurrency(controller.openTotal),
                     color: Colors.orange,
                   ),
                 ),
@@ -259,7 +259,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
                   ),
                   const Spacer(),
                   Text(
-                    Formatters.currency(order.total),
+                    controller.formatCurrency(order.total),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -301,7 +301,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
       context: context,
       builder: (_) => ChargeOrderDialog(
         order: order,
-        taxRate: controller.taxRate,
+        settings: controller.settings,
       ),
     );
     if (input == null || !mounted) return;

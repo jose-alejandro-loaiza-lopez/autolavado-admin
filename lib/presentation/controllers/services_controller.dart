@@ -1,9 +1,12 @@
 import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
+import '../../core/utils/formatters.dart';
+import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/entities/service_price.dart';
 import '../../domain/repositories/service_repository.dart';
 import '../../domain/usecases/delete_service.dart';
+import '../../domain/usecases/get_business_settings.dart';
 import '../../domain/usecases/get_services.dart';
 import '../../domain/usecases/save_service.dart';
 import 'base_controller.dart';
@@ -14,21 +17,32 @@ class ServicesController extends BaseController {
     required GetServices getServices,
     required SaveService saveService,
     required DeleteService deleteService,
+    required GetBusinessSettings getBusinessSettings,
     required ServiceRepository serviceRepository,
   })  : _getServices = getServices,
         _saveService = saveService,
         _deleteService = deleteService,
+        _getBusinessSettings = getBusinessSettings,
         _serviceRepository = serviceRepository;
 
   final GetServices _getServices;
   final SaveService _saveService;
   final DeleteService _deleteService;
+  final GetBusinessSettings _getBusinessSettings;
   final ServiceRepository _serviceRepository;
 
   List<Service> _services = [];
   List<ServicePrice> _prices = [];
+  BusinessSettings _settings = const BusinessSettings();
 
   List<Service> get services => List.unmodifiable(_services);
+
+  String formatCurrency(double amount) => Formatters.currency(
+        amount,
+        symbol: _settings.currencySymbol,
+        locale: _settings.currencyLocale,
+        decimalDigits: _settings.currencyDecimals,
+      );
 
   Future<void> load() async {
     beginLoad();
@@ -36,9 +50,11 @@ class ServicesController extends BaseController {
       final results = await Future.wait([
         _getServices(),
         _serviceRepository.getPrices(),
+        _getBusinessSettings(),
       ]);
       _services = results[0] as List<Service>;
       _prices = results[1] as List<ServicePrice>;
+      _settings = results[2] as BusinessSettings;
       finishLoad();
     } catch (_) {
       failLoad('No se pudieron cargar los servicios');

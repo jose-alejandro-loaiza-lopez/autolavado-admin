@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/result/result.dart';
-import '../../core/utils/formatters.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/entities/wash_order.dart';
 import '../controllers/new_order_controller.dart';
@@ -213,7 +212,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       child: ListTile(
         title: Text(service.name),
         subtitle: Text(
-          '${Formatters.currency(controller.priceFor(service))} · '
+          '${controller.formatCurrency(controller.priceFor(service))} · '
           '${service.durationMinutes} min',
         ),
         trailing: Row(
@@ -248,28 +247,34 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            _summaryRow('Subtotal', totals.subtotal),
-            _summaryRow('Descuento', -totals.discount),
+            _summaryRow('Subtotal', totals.subtotal, controller),
+            _summaryRow('Descuento', -totals.discount, controller),
             _summaryRow(
               'Impuesto (${controller.settings.taxRate.toStringAsFixed(0)}%)',
               totals.tax,
+              controller,
             ),
             const Divider(),
-            _summaryRow('Total', totals.total, bold: true),
+            _summaryRow('Total', totals.total, controller, bold: true),
           ],
         ),
       ),
     );
   }
 
-  Widget _summaryRow(String label, double value, {bool bold = false}) {
+  Widget _summaryRow(
+    String label,
+    double value,
+    NewOrderController controller, {
+    bool bold = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           Expanded(child: Text(label)),
           Text(
-            Formatters.currency(value),
+            controller.formatCurrency(value),
             style: TextStyle(
               fontWeight: bold ? FontWeight.bold : FontWeight.normal,
               fontSize: bold ? 16 : 14,
@@ -301,7 +306,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                 )
               : const Icon(Icons.check),
           label: Text(
-            'Crear orden · ${Formatters.currency(totals.total)}',
+            'Crear orden · ${controller.formatCurrency(totals.total)}',
           ),
         ),
       ),

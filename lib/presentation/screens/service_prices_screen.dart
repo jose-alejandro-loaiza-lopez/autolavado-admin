@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/result/result.dart';
-import '../../core/utils/formatters.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/entities/vehicle_category.dart';
 import '../controllers/services_controller.dart';
@@ -75,7 +74,7 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Text(
                       'Precio base: '
-                      '${Formatters.currency(widget.service.basePrice)}. '
+                      '${widget.controller.formatCurrency(widget.service.basePrice)}. '
                       'Las categorías sin precio propio usan el precio base.',
                     ),
                   ),
@@ -111,8 +110,9 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
         title: Text(category.name),
         subtitle: Text(
           hasSpecific
-              ? 'Precio propio: ${Formatters.currency(price)}'
-              : 'Precio base: ${Formatters.currency(price)}',
+              ? 'Precio propio: '
+                  '${widget.controller.formatCurrency(price)}'
+              : 'Precio base: ${widget.controller.formatCurrency(price)}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

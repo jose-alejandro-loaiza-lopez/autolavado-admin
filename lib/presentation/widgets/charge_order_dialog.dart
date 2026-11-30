@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/wash_order.dart';
 
@@ -22,11 +23,11 @@ class ChargeOrderDialog extends StatefulWidget {
   const ChargeOrderDialog({
     super.key,
     required this.order,
-    required this.taxRate,
+    required this.settings,
   });
 
   final WashOrder order;
-  final double taxRate;
+  final BusinessSettings settings;
 
   @override
   State<ChargeOrderDialog> createState() => _ChargeOrderDialogState();
@@ -57,12 +58,19 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
   double get _discount =>
       double.tryParse(_discountController.text.trim()) ?? 0;
 
+  String _money(double amount) => Formatters.currency(
+        amount,
+        symbol: widget.settings.currencySymbol,
+        locale: widget.settings.currencyLocale,
+        decimalDigits: widget.settings.currencyDecimals,
+      );
+
   @override
   Widget build(BuildContext context) {
     final totals = WashOrder.calculateTotals(
       items: widget.order.items,
       discount: _discount,
-      taxRate: widget.taxRate,
+      taxRate: widget.settings.taxRate,
     );
 
     return AlertDialog(
@@ -83,7 +91,7 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
                           '${item.quantity}× ${item.serviceName}',
                         ),
                       ),
-                      Text(Formatters.currency(item.lineTotal)),
+                      Text(_money(item.lineTotal)),
                     ],
                   ),
                 ),
@@ -173,7 +181,7 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
               ),
             );
           },
-          child: Text('Cobrar ${Formatters.currency(totals.total)}'),
+          child: Text('Cobrar ${_money(totals.total)}'),
         ),
       ],
     );
@@ -186,7 +194,7 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
         children: [
           Expanded(child: Text(label)),
           Text(
-            Formatters.currency(value),
+            _money(value),
             style: TextStyle(
               fontWeight: bold ? FontWeight.bold : FontWeight.normal,
             ),

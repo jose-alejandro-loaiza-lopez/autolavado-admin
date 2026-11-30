@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/app_scope.dart';
-import '../../core/utils/formatters.dart';
 import '../../domain/repositories/wash_order_repository.dart';
 import '../controllers/order_report_controller.dart';
 import '../widgets/date_range_selector.dart';
@@ -36,6 +35,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
       final dependencies = AppScope.of(context);
       _controller = OrderReportController(
         getOrderReport: dependencies.getOrderReport,
+        getBusinessSettings: dependencies.getBusinessSettings,
       );
       _ownsController = true;
     }
@@ -115,7 +115,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
                 child: StatCard(
                   icon: Icons.attach_money,
                   label: 'Ingresos',
-                  value: Formatters.currency(report.summary.total),
+                  value: controller.formatCurrency(report.summary.total),
                   color: Colors.green,
                   large: true,
                 ),
@@ -139,7 +139,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
                 child: StatCard(
                   icon: Icons.receipt,
                   label: 'Ticket promedio',
-                  value: Formatters.currency(report.summary.averageTicket),
+                  value: controller.formatCurrency(report.summary.averageTicket),
                   color: Colors.purple,
                 ),
               ),
@@ -148,7 +148,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
                 child: StatCard(
                   icon: Icons.account_balance,
                   label: 'Impuestos',
-                  value: Formatters.currency(report.summary.tax),
+                  value: controller.formatCurrency(report.summary.tax),
                   color: Colors.orange,
                 ),
               ),
@@ -157,16 +157,19 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
           const SizedBox(height: 16),
           _buildGroupCard(
             context,
+            controller,
             'Ingresos por servicio',
             report.byService,
           ),
           _buildGroupCard(
             context,
+            controller,
             'Ingresos por categoría',
             report.byCategory,
           ),
           _buildGroupCard(
             context,
+            controller,
             'Ingresos por método de pago',
             report.byPaymentMethod,
           ),
@@ -177,6 +180,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
 
   Widget _buildGroupCard(
     BuildContext context,
+    OrderReportController controller,
     String title,
     List<OrderIncomeGroup> groups,
   ) {
@@ -198,7 +202,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
                 title: Text(group.name),
                 subtitle: Text('${group.count} registro(s)'),
                 trailing: Text(
-                  Formatters.currency(group.total),
+                  controller.formatCurrency(group.total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

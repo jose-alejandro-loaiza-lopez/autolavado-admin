@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/result/result.dart';
-import '../../core/utils/formatters.dart';
 import '../../domain/entities/service.dart';
 import '../controllers/services_controller.dart';
 import 'service_prices_screen.dart';
@@ -37,6 +36,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
         getServices: dependencies.getServices,
         saveService: dependencies.saveService,
         deleteService: dependencies.deleteService,
+        getBusinessSettings: dependencies.getBusinessSettings,
         serviceRepository: dependencies.serviceRepository,
       );
       _ownsController = true;
@@ -107,7 +107,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
         ),
         title: Text(service.name),
         subtitle: Text(
-          '${Formatters.currency(service.basePrice)} · '
+          '${controller.formatCurrency(service.basePrice)} · '
           '${service.durationMinutes} min'
           '${service.isActive ? '' : ' · Inactivo'}',
         ),

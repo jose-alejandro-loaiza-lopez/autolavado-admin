@@ -1,5 +1,6 @@
 import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
+import '../../core/utils/formatters.dart';
 import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/entities/service_price.dart';
@@ -52,6 +53,13 @@ class NewOrderController extends BaseController {
       _categories.where((category) => category.isActive).toList();
 
   BusinessSettings get settings => _settings;
+
+  String formatCurrency(double amount) => Formatters.currency(
+        amount,
+        symbol: _settings.currencySymbol,
+        locale: _settings.currencyLocale,
+        decimalDigits: _settings.currencyDecimals,
+      );
 
   int? get categoryId => _categoryId;
 

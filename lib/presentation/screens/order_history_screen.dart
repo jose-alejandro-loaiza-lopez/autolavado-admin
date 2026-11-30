@@ -42,6 +42,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       _controller = OrderHistoryController(
         getOrderHistory: dependencies.getOrderHistory,
         deleteOrder: dependencies.deleteOrder,
+        getBusinessSettings: dependencies.getBusinessSettings,
       );
       _ownsController = true;
     }
@@ -144,7 +145,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
                 const Spacer(),
                 Text(
-                  Formatters.currency(controller.total),
+                  controller.formatCurrency(controller.total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -185,7 +186,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             '${order.paymentMethod.label}',
           ),
           trailing: Text(
-            Formatters.currency(order.total),
+            controller.formatCurrency(order.total),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           onTap: () => Navigator.of(context).push(

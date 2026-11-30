@@ -1,6 +1,8 @@
 import '../../core/error/app_exception.dart';
 import '../../core/result/result.dart';
 import '../../core/utils/clock.dart';
+import '../../core/utils/formatters.dart';
+import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/wash_order.dart';
 import '../../domain/usecases/cancel_order.dart';
@@ -39,11 +41,20 @@ class OpenOrdersController extends BaseController {
 
   List<WashOrder> _orders = [];
   String _query = '';
-  double _taxRate = 0;
+  BusinessSettings _settings = const BusinessSettings();
 
   List<WashOrder> get orders => List.unmodifiable(_orders);
 
-  double get taxRate => _taxRate;
+  BusinessSettings get settings => _settings;
+
+  double get taxRate => _settings.taxRate;
+
+  String formatCurrency(double amount) => Formatters.currency(
+        amount,
+        symbol: _settings.currencySymbol,
+        locale: _settings.currencyLocale,
+        decimalDigits: _settings.currencyDecimals,
+      );
 
   String get query => _query;
 
@@ -67,7 +78,7 @@ class OpenOrdersController extends BaseController {
     beginLoad();
     try {
       _orders = await _getOpenOrders();
-      _taxRate = (await _getBusinessSettings()).taxRate;
+      _settings = await _getBusinessSettings();
       if (isDisposed) return;
       finishLoad();
     } catch (_) {

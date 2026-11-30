@@ -86,6 +86,18 @@ class CreateOrder {
   Future<String> _nextTicketNumber(String prefix) async {
     final existing = await _orderRepository.getAll();
     final safePrefix = prefix.trim().isEmpty ? 'AL' : prefix.trim();
-    return '$safePrefix-${(existing.length + 1).toString().padLeft(4, '0')}';
+
+    // Se toma el mayor consecutivo ya usado para no repetir tickets cuando se
+    // eliminan órdenes intermedias.
+    var maxSequence = 0;
+    for (final order in existing) {
+      final match = RegExp(r'(\d+)\s*$').firstMatch(order.ticketNumber);
+      final sequence = int.tryParse(match?.group(1) ?? '');
+      if (sequence != null && sequence > maxSequence) {
+        maxSequence = sequence;
+      }
+    }
+
+    return '$safePrefix-${(maxSequence + 1).toString().padLeft(4, '0')}';
   }
 }

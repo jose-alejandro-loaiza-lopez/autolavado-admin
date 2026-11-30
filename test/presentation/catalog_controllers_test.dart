@@ -60,6 +60,7 @@ void main() {
           getServices: harness.dependencies.getServices,
           saveService: harness.dependencies.saveService,
           deleteService: harness.dependencies.deleteService,
+          getBusinessSettings: harness.dependencies.getBusinessSettings,
           serviceRepository: harness.services,
         );
 

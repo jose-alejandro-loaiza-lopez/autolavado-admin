@@ -46,6 +46,30 @@ void main() {
       expect(order.total, 27500);
     });
 
+    test('no repite tickets aunque se eliminen órdenes', () async {
+      final harness = TestHarness();
+      final first = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Ana',
+      );
+      final second = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Luis',
+      );
+
+      expect(first.valueOrNull!.ticketNumber, 'AL-0001');
+      expect(second.valueOrNull!.ticketNumber, 'AL-0002');
+
+      await harness.dependencies.deleteOrder(first.valueOrNull!.id!);
+
+      final third = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Pedro',
+      );
+
+      expect(third.valueOrNull!.ticketNumber, 'AL-0003');
+    });
+
     test('rechaza órdenes sin servicios', () async {
       final harness = TestHarness();
 

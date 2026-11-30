@@ -34,6 +34,16 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
     setState(() => _settings = settings);
   }
 
+  String _money(double amount) {
+    final settings = _settings ?? const BusinessSettings();
+    return Formatters.currency(
+      amount,
+      symbol: settings.currencySymbol,
+      locale: settings.currencyLocale,
+      decimalDigits: settings.currencyDecimals,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final order = widget.order;
@@ -84,20 +94,19 @@ class _OrderReceiptScreenState extends State<OrderReceiptScreen> {
                   Expanded(
                     child: Text('${item.quantity}× ${item.serviceName}'),
                   ),
-                  Text(Formatters.currency(item.lineTotal)),
+                  Text(_money(item.lineTotal)),
                 ],
               ),
             ),
           ),
           const Divider(height: 24),
-          _row('Subtotal', Formatters.currency(order.subtotal)),
+          _row('Subtotal', _money(order.subtotal)),
           if (order.discount > 0)
-            _row('Descuento', '-${Formatters.currency(order.discount)}'),
-          if (order.tax > 0)
-            _row('Impuesto', Formatters.currency(order.tax)),
+            _row('Descuento', '-${_money(order.discount)}'),
+          if (order.tax > 0) _row('Impuesto', _money(order.tax)),
           _row(
             'Total',
-            Formatters.currency(order.total),
+            _money(order.total),
             bold: true,
           ),
           if (order.paymentMethod.label.isNotEmpty)

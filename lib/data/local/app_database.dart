@@ -20,7 +20,9 @@ class AppDatabase {
       path,
       version: AppConstants.dbVersion,
       onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
+      // Al volver a la versión 1 de desarrollo se recrea la base si el
+      // dispositivo tenía una versión posterior.
+      onDowngrade: onDatabaseDowngradeDelete,
     );
   }
 
@@ -28,69 +30,6 @@ class AppDatabase {
     await _createCatalogTables(db);
     await _createOrderTables(db);
     await _seedDefaultCatalog(db);
-  }
-
-  /// Migraciones incrementales del esquema local.
-  ///
-  /// La versión 2 agrega el celular y la cédula del cliente a las órdenes y
-  /// completa el catálogo con los datos por defecto que aún no existan.
-  Future<void> _onUpgrade(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    if (oldVersion < 2) {
-      await db.execute(
-        "ALTER TABLE wash_orders ADD COLUMN customer_phone "
-        "TEXT NOT NULL DEFAULT ''",
-      );
-      await db.execute(
-        "ALTER TABLE wash_orders ADD COLUMN customer_id "
-        "TEXT NOT NULL DEFAULT ''",
-      );
-      await _seedMissingDefaults(db);
-    }
-  }
-
-  /// Agrega las categorías y servicios iniciales que falten por nombre.
-  ///
-  /// Se usa al actualizar una instalación existente para que el usuario reciba
-  /// los datos nuevos sin duplicar ni borrar los que ya tenía.
-  Future<void> _seedMissingDefaults(Database db) async {
-    final categoryBatch = db.batch();
-    for (var index = 0;
-        index < AppConstants.defaultVehicleCategories.length;
-        index++) {
-      final name = AppConstants.defaultVehicleCategories[index];
-      categoryBatch.rawInsert(
-        'INSERT INTO vehicle_categories (name, is_active, sort_order) '
-        'SELECT ?, 1, ? WHERE NOT EXISTS '
-        '(SELECT 1 FROM vehicle_categories WHERE name = ?)',
-        [name, index, name],
-      );
-    }
-    await categoryBatch.commit(noResult: true);
-
-    final serviceBatch = db.batch();
-    for (var index = 0; index < AppConstants.defaultServices.length; index++) {
-      final service = AppConstants.defaultServices[index];
-      serviceBatch.rawInsert(
-        'INSERT INTO services '
-        '(name, description, base_price, duration_minutes, is_active, '
-        'sort_order) '
-        'SELECT ?, ?, ?, ?, 1, ? WHERE NOT EXISTS '
-        '(SELECT 1 FROM services WHERE name = ?)',
-        [
-          service.name,
-          service.description,
-          service.basePrice,
-          service.durationMinutes,
-          index,
-          service.name,
-        ],
-      );
-    }
-    await serviceBatch.commit(noResult: true);
   }
 
   Future<void> _createCatalogTables(Database db) async {

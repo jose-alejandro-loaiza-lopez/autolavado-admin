@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -7,6 +12,7 @@ import '../../core/utils/formatters.dart';
 import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/messaging_app.dart';
 import '../controllers/business_settings_controller.dart';
+import '../widgets/business_logo.dart';
 
 /// Formulario para adaptar la aplicación al negocio del usuario.
 class BusinessSettingsScreen extends StatefulWidget {
@@ -36,6 +42,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
   String _currencyLocale = 'es_CO';
   bool _currencySymbolOnLeft = true;
   MessagingApp _messagingApp = MessagingApp.whatsapp;
+  String _logoBase64 = '';
 
   @override
   void didChangeDependencies() {
@@ -78,6 +85,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     _currencyLocale = settings.currencyLocale;
     _currencySymbolOnLeft = settings.currencySymbolOnLeft;
     _messagingApp = settings.messagingApp;
+    _logoBase64 = settings.logoBase64;
     setState(() {});
   }
 
@@ -154,6 +162,45 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                       border: OutlineInputBorder(),
                     ),
                     keyboardType: TextInputType.phone,
+                  ),
+                  const SizedBox(height: 24),
+                  _sectionTitle(context, 'Logo del negocio'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      BusinessLogo(
+                        logoBase64: _logoBase64,
+                        size: 72,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _pickLogo,
+                              icon: const Icon(Icons.image_outlined),
+                              label: const Text('Seleccionar logo'),
+                            ),
+                            if (_logoBase64.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    setState(() => _logoBase64 = ''),
+                                icon: const Icon(Icons.delete_outline),
+                                label: const Text('Quitar logo'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Se muestra en el ticket de ingreso y en el comprobante '
+                    'de pago. Si no eliges uno, se usa el logo de la app.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 24),
                   _sectionTitle(context, 'Moneda e impuestos'),
@@ -404,6 +451,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
       ticketPrefix: _prefixController.text,
       messagingApp: _messagingApp,
       defaultCountryCode: _countryCodeController.text,
+      logoBase64: _logoBase64,
     );
 
     final result = await controller.save(settings);
@@ -419,6 +467,49 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
           SnackBar(content: Text(error.message)),
         );
     }
+  }
+
+  Future<void> _pickLogo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+
+    final bytes = result.files.single.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      _showMessage('No se pudo leer la imagen seleccionada');
+      return;
+    }
+
+    try {
+      final logo = await _normalizeLogo(bytes);
+      if (!mounted) return;
+      setState(() => _logoBase64 = base64Encode(logo));
+    } catch (_) {
+      if (mounted) _showMessage('No se pudo procesar la imagen');
+    }
+  }
+
+  /// Reduce el logo a 512 px de ancho para que la configuración no crezca
+  /// demasiado y se mantenga liviana en los respaldos.
+  Future<Uint8List> _normalizeLogo(Uint8List bytes) async {
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 512);
+    final frame = await codec.getNextFrame();
+    final image = frame.image;
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw StateError('No se pudo codificar el logo');
+      return data.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   String? _required(String? value) {

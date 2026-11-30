@@ -20,7 +20,7 @@ class JsonBackupCodec implements BackupCodec {
   const JsonBackupCodec();
 
   /// Versión del esquema de respaldo.
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 1;
 
   /// Marca que identifica un archivo de respaldo de la aplicación.
   static const String formatMarker = 'autolavado_admin_backup';
@@ -49,6 +49,7 @@ class JsonBackupCodec implements BackupCodec {
           'ticketPrefix': payload.settings!.ticketPrefix,
           'messagingApp': payload.settings!.messagingApp.dbValue,
           'defaultCountryCode': payload.settings!.defaultCountryCode,
+          'logoBase64': payload.settings!.logoBase64,
         },
       'categories': [
         for (final category in payload.categories)
@@ -168,6 +169,7 @@ class JsonBackupCodec implements BackupCodec {
       messagingApp: MessagingApp.fromDb(_string(row['messagingApp'])),
       defaultCountryCode:
           _string(row['defaultCountryCode']) ?? defaults.defaultCountryCode,
+      logoBase64: _string(row['logoBase64']) ?? defaults.logoBase64,
     );
   }
 

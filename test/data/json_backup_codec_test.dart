@@ -33,6 +33,7 @@ void main() {
     ticketPrefix: 'LB',
     messagingApp: MessagingApp.telegram,
     defaultCountryCode: '+52',
+    logoBase64: 'aGVsbG8=',
   );
 
   const categories = [
@@ -135,6 +136,7 @@ void main() {
     expect(payload.settings?.currencySymbolOnLeft, isFalse);
     expect(payload.settings?.messagingApp, MessagingApp.telegram);
     expect(payload.settings?.defaultCountryCode, '+52');
+    expect(payload.settings?.logoBase64, 'aGVsbG8=');
 
     expect(payload.categories, hasLength(2));
     expect(payload.categories.last.name, 'Automóvil');

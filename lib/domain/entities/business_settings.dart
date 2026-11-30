@@ -18,6 +18,7 @@ class BusinessSettings {
     this.ticketPrefix = 'AL',
     this.messagingApp = MessagingApp.whatsapp,
     this.defaultCountryCode = '+57',
+    this.logoBase64 = '',
   });
 
   final String businessName;
@@ -49,6 +50,12 @@ class BusinessSettings {
   /// Código de país que se antepone al celular del cliente (`+57`).
   final String defaultCountryCode;
 
+  /// Logo del negocio codificado en base64.
+  ///
+  /// Se guarda dentro de la configuración para que viaje en los respaldos. Si
+  /// está vacío, la interfaz usa el ícono de la aplicación.
+  final String logoBase64;
+
   /// Factor para aplicar el impuesto a un subtotal.
   double get taxFactor => 1 + taxRate / 100;
 
@@ -69,6 +76,7 @@ class BusinessSettings {
       defaultCountryCode: code.isEmpty
           ? '+57'
           : (code.startsWith('+') ? code : '+$code'),
+      logoBase64: logoBase64.trim(),
     );
   }
 
@@ -84,6 +92,7 @@ class BusinessSettings {
     String? ticketPrefix,
     MessagingApp? messagingApp,
     String? defaultCountryCode,
+    String? logoBase64,
   }) {
     return BusinessSettings(
       businessName: businessName ?? this.businessName,
@@ -98,6 +107,7 @@ class BusinessSettings {
       ticketPrefix: ticketPrefix ?? this.ticketPrefix,
       messagingApp: messagingApp ?? this.messagingApp,
       defaultCountryCode: defaultCountryCode ?? this.defaultCountryCode,
+      logoBase64: logoBase64 ?? this.logoBase64,
     );
   }
 
@@ -115,7 +125,8 @@ class BusinessSettings {
         other.taxRate == taxRate &&
         other.ticketPrefix == ticketPrefix &&
         other.messagingApp == messagingApp &&
-        other.defaultCountryCode == defaultCountryCode;
+        other.defaultCountryCode == defaultCountryCode &&
+        other.logoBase64 == logoBase64;
   }
 
   @override
@@ -131,5 +142,6 @@ class BusinessSettings {
         ticketPrefix,
         messagingApp,
         defaultCountryCode,
+        logoBase64,
       );
 }

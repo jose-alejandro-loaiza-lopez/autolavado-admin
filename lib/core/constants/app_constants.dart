@@ -6,7 +6,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
 
   static const String dbName = 'autolavado_admin.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 1;
 
   static const String themePreferenceKey = 'themeMode';
   static const String currencySymbol = r'$';

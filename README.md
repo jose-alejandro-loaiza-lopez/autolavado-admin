@@ -23,20 +23,23 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 - Selección de servicios con **checkbox**, sin contadores.
 - Descuento, impuesto configurado, notas y total estimado en vivo.
 - Generación automática del número de ticket con el prefijo del negocio.
-- Al crear la orden se abre el **recibo para reclamar el vehículo**.
+- Al crear la orden se abre el **ticket de ingreso** para reclamar el vehículo.
 
 ### Cobro
 - Confirmación de servicios y totales.
 - Aplicación de descuento e impuesto.
 - Selección del método de pago (efectivo, tarjeta, transferencia u otro).
-- Al cobrar se muestra el **recibo de pago** con el resumen de la orden.
+- Al cobrar se muestra el **comprobante de pago** con el resumen de la orden.
 
-### Recibo
+### Ticket de ingreso y comprobante de pago
+- Logo y datos del negocio en ambos documentos. El logo se configura en
+  Ajustes y, si no se elige uno, se usa el ícono de la aplicación.
 - Datos del negocio, cliente, celular, cédula, placa y servicios.
 - Totales, método de pago y notas.
 - Aviso para reclamar el vehículo (orden abierta) o confirmación de pago.
-- Botón para enviar el resumen por WhatsApp, WhatsApp Business o Telegram,
-  según la preferencia configurada en Ajustes.
+- Texto seleccionable para copiar cualquier dato del recibo.
+- Botón que comparte **una imagen del recibo** (sin texto) por WhatsApp,
+  WhatsApp Business o Telegram, según la preferencia configurada en Ajustes.
 
 ### Historial
 - Órdenes filtradas por rango de fechas.
@@ -49,9 +52,10 @@ de datos SQLite en el dispositivo, sin servidores ni conexión a internet.
 - Desglose por servicio, categoría de vehículo y método de pago.
 
 ### Configuración (Ajustes)
-- **Datos del negocio**: nombre, dirección, teléfono, moneda, formato regional
-  (combo de locales), decimales, posición del símbolo (izquierda/derecha),
-  impuesto, prefijo de factura, aplicación de mensajería y código de país.
+- **Datos del negocio**: nombre, dirección, teléfono, logo, moneda, formato
+  regional (combo de locales), decimales, posición del símbolo
+  (izquierda/derecha), impuesto, prefijo de factura, aplicación de mensajería y
+  código de país.
 - **Servicios**: catálogo con precio base, duración, color y precios
   específicos por categoría.
 - **Categorías de vehículo**: crear, editar y eliminar.
@@ -252,9 +256,8 @@ identificadores y evita duplicar órdenes.
 | `shared_preferences` | Persistencia de preferencias (tema y negocio) |
 | `intl` | Formato de moneda y fechas |
 | `csv` | Codificación/decodificación de respaldos |
-| `share_plus` | Compartir el archivo exportado |
-| `file_picker` | Seleccionar el archivo a importar |
-| `url_launcher` | Abrir WhatsApp o Telegram desde el recibo |
+| `share_plus` | Compartir el respaldo exportado y el recibo como imagen |
+| `file_picker` | Seleccionar el archivo a importar y el logo del negocio |
 | `flutter_launcher_icons` (dev) | Generar los íconos de la app |
 
 ## Licencia

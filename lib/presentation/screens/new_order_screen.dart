@@ -142,7 +142,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                   controller: _phoneController,
                   decoration: InputDecoration(
                     labelText: 'Celular',
-                    prefixText: controller.settings.defaultCountryCode,
+                    prefixText:
+                        '${controller.settings.defaultCountryCode} ',
                     hintText: '300 123 4567',
                     border: const OutlineInputBorder(),
                   ),

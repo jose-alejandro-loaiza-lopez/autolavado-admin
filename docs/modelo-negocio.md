@@ -54,12 +54,15 @@ historial.
 
 1. **Nuevo ingreso**: escribir el nombre del cliente (obligatorio), su celular y
    cédula si se desea, elegir categoría/placa y marcar uno o más servicios. La
-   app muestra el total estimado y abre el recibo para reclamar el vehículo.
+   app muestra el total estimado y abre el **ticket de ingreso**, que incluye el
+   logo y los datos del negocio.
 2. **En proceso**: la orden aparece en el panel con el tiempo transcurrido.
 3. **Cobro**: se confirman los servicios, se aplica descuento/impuesto, se elige
-   el método de pago y se muestra el recibo de pago.
-4. **Mensajería**: desde el recibo se puede enviar el resumen por WhatsApp,
-   WhatsApp Business o Telegram usando el celular del cliente.
+   el método de pago y se muestra el **comprobante de pago**.
+4. **Mensajería**: desde el ticket o el comprobante se puede compartir una
+   **imagen** del documento por WhatsApp, WhatsApp Business o Telegram usando el
+   celular del cliente. El texto del recibo también se puede seleccionar y
+   copiar.
 5. **Historial y reportes**: consulta por fecha, texto y estado.
 
 ## Fases de implementación

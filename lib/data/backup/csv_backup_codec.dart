@@ -47,6 +47,7 @@ class CsvBackupCodec implements BackupCodec {
         'currency_symbol_on_left',
         'messaging_app',
         'default_country_code',
+        'logo_base64',
       ],
       if (settings != null)
         [
@@ -62,6 +63,7 @@ class CsvBackupCodec implements BackupCodec {
           settings.currencySymbolOnLeft ? 1 : 0,
           settings.messagingApp.dbValue,
           settings.defaultCountryCode,
+          settings.logoBase64,
         ],
       [
         _categoryMarker,
@@ -264,6 +266,7 @@ class CsvBackupCodec implements BackupCodec {
       defaultCountryCode: row.length > 11
           ? _text(row[11], defaults.defaultCountryCode)
           : defaults.defaultCountryCode,
+      logoBase64: row.length > 12 ? row[12].toString() : defaults.logoBase64,
     );
   }
 

@@ -30,6 +30,7 @@ class BusinessSettingsMapper {
       defaultCountryCode:
           json['defaultCountryCode'] as String? ??
               defaults.defaultCountryCode,
+      logoBase64: json['logoBase64'] as String? ?? defaults.logoBase64,
     );
   }
 
@@ -46,6 +47,7 @@ class BusinessSettingsMapper {
       'ticketPrefix': settings.ticketPrefix,
       'messagingApp': settings.messagingApp.dbValue,
       'defaultCountryCode': settings.defaultCountryCode,
+      'logoBase64': settings.logoBase64,
     };
   }
 }

@@ -47,9 +47,11 @@ void main() {
     await tester.tap(find.textContaining('Crear orden'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Recibo'), findsOneWidget);
+    expect(find.text('Ticket de ingreso'), findsWidgets);
+    expect(find.byType(SelectionArea), findsOneWidget);
     expect(find.text('Ana Pérez'), findsWidgets);
     expect(find.text('+573001234567'), findsOneWidget);
+    expect(find.text('Enviar por WhatsApp'), findsOneWidget);
     expect(harness.washOrders.orders.single.customerPhone, '+573001234567');
   });
 

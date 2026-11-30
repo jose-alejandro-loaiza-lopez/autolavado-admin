@@ -1,3 +1,4 @@
+import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/wash_order.dart';
 import '../../domain/entities/wash_order_item.dart';
 import '../../domain/repositories/wash_order_repository.dart';
@@ -101,7 +102,15 @@ class WashOrderRepositoryImpl implements WashOrderRepository {
     DateTime start,
     DateTime end,
   ) async {
-    return _groups(await _dao.getIncomeByPaymentMethod(start, end));
+    final rows = await _dao.getIncomeByPaymentMethod(start, end);
+    return rows.map((row) {
+      final method = PaymentMethod.fromDb(row['name'] as String?);
+      return OrderIncomeGroup(
+        name: method.label.isEmpty ? 'Sin definir' : method.label,
+        count: (row['count'] as num? ?? 0).toInt(),
+        total: (row['total'] as num? ?? 0).toDouble(),
+      );
+    }).toList();
   }
 
   Future<List<WashOrder>> _withItems(

@@ -53,7 +53,7 @@ void main() {
       symbolOnLeft: false,
     );
 
-    expect(formatted, '12.500 \$');
+    expect(formatted, '12.500\$');
   });
 
   test('coloca el símbolo a la izquierda aunque el locale lo ponga a la '
@@ -64,11 +64,11 @@ void main() {
       locale: 'es_CO',
     );
 
-    expect(formatted, r'$ 12.500');
+    expect(formatted, r'$12.500');
     expect(formatted.indexOf(r'$'), 0);
   });
 
-  test('respeta el formato nativo cuando ya usa la posición pedida', () {
+  test('respeta los separadores del locale aunque el símbolo esté pegado', () {
     final formatted = Formatters.currency(
       12500,
       symbol: r'$',

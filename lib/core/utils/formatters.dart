@@ -6,7 +6,6 @@ import '../constants/app_constants.dart';
 class Formatters {
   const Formatters._();
 
-  static final Map<String, NumberFormat> _currencyCache = {};
   static final Map<String, NumberFormat> _numberCache = {};
 
   static final DateFormat _dateTime = DateFormat('dd/MM/yyyy HH:mm');
@@ -15,10 +14,10 @@ class Formatters {
   /// Formatea un monto. Los parámetros permiten usar la moneda configurada por
   /// el negocio sin perder los valores por defecto de la aplicación.
   ///
-  /// [symbolOnLeft] permite mostrar `$ 12.500` o `12.500 $` según la
-  /// preferencia regional del negocio. Algunos locales (por ejemplo `es_CO`)
-  /// ubican el símbolo a la derecha en su patrón nativo, así que la posición se
-  /// aplica explícitamente en lugar de confiar solo en el locale.
+  /// [symbolOnLeft] permite mostrar `$12.500` o `12.500$` según la preferencia
+  /// del negocio. El símbolo va pegado al número; el locale solo aporta los
+  /// separadores y los decimales, porque `es_CO` hereda de `es` (España) un
+  /// patrón que ubica el símbolo a la derecha.
   static String currency(
     double amount, {
     String? symbol,
@@ -30,36 +29,13 @@ class Formatters {
     final effectiveLocale = locale ?? 'es_CO';
     final effectiveDigits = decimalDigits ?? 0;
 
-    if (effectiveSymbol.isEmpty) {
-      return _decimalFormat(effectiveLocale, effectiveDigits).format(amount);
-    }
-
-    // Se respeta el patrón nativo del locale solo cuando coincide con la
-    // posición elegida por el negocio, conservando su espaciado.
-    final currencyKey = '$effectiveLocale|$effectiveSymbol|$effectiveDigits';
-    final native = _currencyCache.putIfAbsent(
-      currencyKey,
-      () => NumberFormat.currency(
-        locale: effectiveLocale,
-        symbol: effectiveSymbol,
-        decimalDigits: effectiveDigits,
-      ),
-    );
-    final nativeText = native
-        .format(amount)
-        .replaceAll(RegExp('[\u00A0\u202F]'), ' ');
-    final trimmed = nativeText.trim();
-    final nativeOnLeft = trimmed.startsWith(effectiveSymbol);
-    final nativeOnRight = trimmed.endsWith(effectiveSymbol);
-    if (nativeOnLeft == symbolOnLeft && nativeOnRight == !symbolOnLeft) {
-      return nativeText;
-    }
-
     final number = _decimalFormat(effectiveLocale, effectiveDigits)
         .format(amount);
+    if (effectiveSymbol.isEmpty) return number;
+
     return symbolOnLeft
-        ? '$effectiveSymbol $number'
-        : '$number $effectiveSymbol';
+        ? '$effectiveSymbol$number'
+        : '$number$effectiveSymbol';
   }
 
   static NumberFormat _decimalFormat(String locale, int decimalDigits) {

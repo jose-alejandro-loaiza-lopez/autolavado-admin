@@ -127,8 +127,56 @@ class JsonBackupCodec implements BackupCodec {
       categories: _parseList(decoded['categories'], _parseCategory),
       services: _parseList(decoded['services'], _parseService),
       prices: _parseList(decoded['prices'], _parsePrice),
-      orders: _parseList(decoded['orders'], _parseOrder),
+      orders: [
+        ..._parseList(decoded['orders'], _parseOrder),
+        ..._parseLegacyRecords(decoded['records']),
+      ],
     );
+  }
+
+  /// Convierte los registros del respaldo de parqueadero en órdenes históricas
+  /// para no perder la información al migrar a la versión de autolavado.
+  List<WashOrder> _parseLegacyRecords(Object? rows) {
+    if (rows is! List) return const [];
+
+    final result = <WashOrder>[];
+    var index = 0;
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final checkIn = _date(row['checkIn']);
+      if (checkIn == null) continue;
+
+      final customerName = _string(row['personName'])?.trim() ?? '';
+      final plate = _string(row['plate'])?.trim().toUpperCase() ?? '';
+      if (customerName.isEmpty && plate.isEmpty) continue;
+
+      final checkOut = _date(row['checkOut']);
+      final total = _double(row['totalAmount']) ?? 0;
+      index++;
+
+      result.add(
+        WashOrder(
+          ticketNumber: 'LEG-${checkIn.millisecondsSinceEpoch}-$index',
+          customerName: customerName,
+          plate: plate,
+          status: OrderStatus.completed,
+          createdAt: checkIn,
+          startedAt: checkIn,
+          completedAt: checkOut ?? checkIn,
+          subtotal: total,
+          total: total,
+          notes: 'Importado de parqueadero',
+          items: [
+            WashOrderItem(
+              serviceName: 'Registro de parqueadero',
+              unitPrice: total,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return result;
   }
 
   List<T> _parseList<T>(Object? rows, T? Function(Object?) parse) {

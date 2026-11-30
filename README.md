@@ -216,7 +216,9 @@ Al exportar se puede elegir entre dos formatos:
 
 Al importar, el formato se detecta automáticamente por el contenido. La
 importación reutiliza categorías y servicios existentes por nombre, remapea los
-identificadores y evita duplicar órdenes.
+identificadores y evita duplicar órdenes. Los respaldos de la versión anterior de
+parqueadero (JSON o CSV) se convierten en órdenes históricas completadas para no
+perder la información.
 
 ## Dependencias principales
 

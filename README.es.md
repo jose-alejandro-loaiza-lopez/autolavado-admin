@@ -226,6 +226,11 @@ SQLite con esquema versión `2`:
   `notes`.
 - `wash_order_items`: `id`, `order_id`, `service_id`, `service_name`,
   `unit_price`, `quantity`.
+- `ticket_sequence`: `prefix`, `next_value`.
+
+Las fechas se guardan en UTC y se convierten a la zona local al mostrarlas. La
+base v2 se reconstruye desde cero; no hay migración de datos de versiones
+anteriores. Las claves foráneas están activas y `ticket_number` es único.
 
 ## Respaldos
 
@@ -235,9 +240,9 @@ Al exportar se puede elegir entre dos formatos:
 
   ```json
   {
-    "format": "autolavado-admin_backup",
+    "format": "autolavado_admin_backup",
     "schemaVersion": 2,
-    "exportedAt": "2026-11-28T10:00:00.000",
+    "exportedAt": "2026-11-28T15:00:00.000Z",
     "settings": {},
     "categories": [],
     "services": [],
@@ -251,7 +256,25 @@ Al exportar se puede elegir entre dos formatos:
 
 Al importar, el formato se detecta automáticamente por el contenido. La
 importación reutiliza categorías y servicios existentes por nombre, remapea los
-identificadores y evita duplicar órdenes.
+identificadores y evita duplicar órdenes. La restauración desde la pantalla de
+respaldo automático reemplaza el estado completo en una transacción.
+
+### Respaldo automático
+
+En **Ajustes → Respaldo automático** se elige una carpeta de Google Drive,
+OneDrive o similar mediante SAF. Cada movimiento crea una revisión versionada
+(`autolavado_AAAA-MM-DD_<revision>.json`); se conserva la última de cada día
+durante 7 días y la anterior no se borra hasta confirmar la nueva. Si falla la
+escritura, el movimiento queda pendiente y se reintenta al abrir la app.
+
+## GitHub Actions: APK en Releases
+
+El workflow `.github/workflows/release-apk.yml` ejecuta análisis, pruebas,
+compila el APK release y lo adjunta a un GitHub Release al publicar un tag `v*`.
+También se puede lanzar manualmente desde **Actions → Release APK**.
+
+Requiere estos secretos del repositorio: `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`.
 
 ## Dependencias principales
 

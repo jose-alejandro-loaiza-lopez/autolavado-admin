@@ -49,6 +49,25 @@ flutter test
 flutter build apk --release
 ```
 
+## Data and backups
+
+The local SQLite schema is version `2` and is recreated from scratch; there is
+no migration from previous versions. Dates are stored in UTC and displayed in
+the device's local time. Foreign keys are enabled and ticket numbers are unique.
+
+Backups are JSON or CSV. Automatic backups use a folder selected through SAF
+(Google Drive, OneDrive, etc.) and keep one versioned revision per day for seven
+days. Restoring from the automatic backup screen replaces the full local state
+inside a SQLite transaction.
+
+## GitHub Actions: APK release
+
+The workflow `.github/workflows/release-apk.yml` runs analysis and tests, builds
+the release APK and attaches it to a GitHub Release when a `v*` tag is pushed.
+It can also be started manually from **Actions → Release APK**. Configure the
+repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` to sign the APK.
+
 ## Author
 
 **José Alejandro Loaiza López**

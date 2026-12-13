@@ -1,4 +1,3 @@
-import '../../domain/entities/service_price.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/repositories/backup_restore_repository.dart';
 import '../local/app_database.dart';
@@ -42,15 +41,13 @@ class BackupRestoreRepositoryImpl implements BackupRestoreRepository {
         final serviceId = serviceMap[price.serviceId];
         final categoryId = categoryMap[price.categoryId];
         if (serviceId == null || categoryId == null) continue;
-        await txn.insert(
-          'service_prices',
-          ServicePriceMapper.toMap(
-            ServicePrice(
-              serviceId: serviceId,
-              categoryId: categoryId,
-              price: price.price,
-            ),
-          )..remove('id'),
+        // Upsert: un respaldo con precios repetidos para el mismo par no debe
+        // abortar la restauración por la restricción UNIQUE.
+        await txn.rawInsert(
+          'INSERT INTO service_prices (service_id, category_id, price) '
+          'VALUES (?, ?, ?) '
+          'ON CONFLICT(service_id, category_id) DO UPDATE SET price = excluded.price',
+          [serviceId, categoryId, price.price],
         );
       }
 

@@ -53,7 +53,11 @@ class BackupPayload {
 abstract interface class BackupCodec {
   BackupFormat get format;
 
-  String encode(BackupPayload payload);
+  /// Codifica el respaldo.
+  ///
+  /// [compact] evita el formateo con sangría (solo aplica a JSON) para reducir
+  /// el tamaño y el tiempo de codificación de los respaldos automáticos.
+  String encode(BackupPayload payload, {bool compact = false});
 
   BackupPayload decode(String content);
 }
@@ -65,7 +69,7 @@ abstract interface class BackupCodec {
 /// como CSV.
 class BackupCodecRegistry {
   BackupCodecRegistry(List<BackupCodec> codecs)
-      : _codecs = {for (final codec in codecs) codec.format: codec};
+    : _codecs = {for (final codec in codecs) codec.format: codec};
 
   final Map<BackupFormat, BackupCodec> _codecs;
 

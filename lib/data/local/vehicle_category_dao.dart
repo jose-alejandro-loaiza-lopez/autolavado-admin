@@ -31,11 +31,27 @@ class VehicleCategoryDao {
 
   Future<int> delete(int id) async {
     final db = await _database.database;
-    return db.delete(
-      'vehicle_categories',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return db.transaction((txn) async {
+      // Sin claves foráneas activas, se limpian las referencias manualmente
+      // para no dejar precios huérfanos ni órdenes apuntando a una categoría
+      // inexistente.
+      await txn.delete(
+        'service_prices',
+        where: 'category_id = ?',
+        whereArgs: [id],
+      );
+      await txn.update(
+        'wash_orders',
+        {'category_id': null},
+        where: 'category_id = ?',
+        whereArgs: [id],
+      );
+      return txn.delete(
+        'vehicle_categories',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
   }
 
   Future<List<int>> insertBatch(List<Map<String, Object?>> maps) async {

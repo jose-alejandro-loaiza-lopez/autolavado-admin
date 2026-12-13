@@ -31,7 +31,7 @@ class CsvBackupCodec implements BackupCodec {
   BackupFormat get format => BackupFormat.csv;
 
   @override
-  String encode(BackupPayload payload) {
+  String encode(BackupPayload payload, {bool compact = false}) {
     final settings = payload.settings;
     final rows = <List<Object?>>[
       [
@@ -65,13 +65,7 @@ class CsvBackupCodec implements BackupCodec {
           settings.defaultCountryCode,
           settings.logoBase64,
         ],
-      [
-        _categoryMarker,
-        'id',
-        'name',
-        'is_active',
-        'sort_order',
-      ],
+      [_categoryMarker, 'id', 'name', 'is_active', 'sort_order'],
       for (final category in payload.categories)
         [
           _categoryMarker,
@@ -103,19 +97,9 @@ class CsvBackupCodec implements BackupCodec {
           service.sortOrder,
           service.colorValue ?? '',
         ],
-      [
-        _priceMarker,
-        'service_id',
-        'category_id',
-        'price',
-      ],
+      [_priceMarker, 'service_id', 'category_id', 'price'],
       for (final price in payload.prices)
-        [
-          _priceMarker,
-          price.serviceId,
-          price.categoryId,
-          price.price,
-        ],
+        [_priceMarker, price.serviceId, price.categoryId, price.price],
       [
         _orderMarker,
         'ticket_number',
@@ -143,9 +127,9 @@ class CsvBackupCodec implements BackupCodec {
           order.plate,
           order.categoryId ?? '',
           order.status.dbValue,
-          order.createdAt.toIso8601String(),
-          order.startedAt?.toIso8601String() ?? '',
-          order.completedAt?.toIso8601String() ?? '',
+          order.createdAt.toUtc().toIso8601String(),
+          order.startedAt?.toUtc().toIso8601String() ?? '',
+          order.completedAt?.toUtc().toIso8601String() ?? '',
           order.subtotal,
           order.discount,
           order.tax,
@@ -162,6 +146,7 @@ class CsvBackupCodec implements BackupCodec {
         'service_name',
         'unit_price',
         'quantity',
+        'created_at',
       ],
       for (final order in payload.orders)
         for (final item in order.items)
@@ -172,6 +157,7 @@ class CsvBackupCodec implements BackupCodec {
             item.serviceName,
             item.unitPrice,
             item.quantity,
+            order.createdAt.toUtc().toIso8601String(),
           ],
     ];
 
@@ -187,7 +173,7 @@ class CsvBackupCodec implements BackupCodec {
     final services = <Service>[];
     final prices = <ServicePrice>[];
     final orderRows = <List<Object?>>[];
-    final itemsByTicket = <String, List<WashOrderItem>>{};
+    final itemsByKey = <String, List<WashOrderItem>>{};
 
     for (final row in rows) {
       if (row.isEmpty) continue;
@@ -216,17 +202,31 @@ class CsvBackupCodec implements BackupCodec {
           if (_isHeader(row, 'ticket_number')) continue;
           final parsed = _parseItem(row);
           if (parsed != null) {
-            itemsByTicket
-                .putIfAbsent(parsed.$1, () => [])
-                .add(parsed.$2);
+            itemsByKey.putIfAbsent(parsed.$1, () => []).add(parsed.$2);
           }
       }
+    }
+
+    final ticketCounts = <String, int>{};
+    for (final row in orderRows) {
+      final ticket = row.length > 1 ? row[1].toString().trim() : '';
+      ticketCounts[ticket] = (ticketCounts[ticket] ?? 0) + 1;
     }
 
     final orders = <WashOrder>[];
     for (final row in orderRows) {
       final ticket = row.length > 1 ? row[1].toString().trim() : '';
-      final order = _parseOrder(row, itemsByTicket[ticket] ?? const []);
+      final createdAt = row.length > 6
+          ? DateTime.tryParse(row[6].toString())
+          : null;
+      final datedKey = createdAt == null
+          ? null
+          : '$ticket|${createdAt.toUtc().toIso8601String()}';
+      final items = itemsByKey[datedKey] ??
+          ((ticketCounts[ticket] ?? 0) > 1
+              ? const <WashOrderItem>[]
+              : itemsByKey[ticket] ?? const <WashOrderItem>[]);
+      final order = _parseOrder(row, items);
       if (order != null) orders.add(order);
     }
 
@@ -254,12 +254,11 @@ class CsvBackupCodec implements BackupCodec {
       phone: row[3].toString(),
       currencySymbol: _text(row[4], defaults.currencySymbol),
       currencyLocale: _text(row[5], defaults.currencyLocale),
-      currencyDecimals: int.tryParse(row[6].toString()) ??
-          defaults.currencyDecimals,
+      currencyDecimals:
+          int.tryParse(row[6].toString()) ?? defaults.currencyDecimals,
       taxRate: double.tryParse(row[7].toString()) ?? defaults.taxRate,
       ticketPrefix: _text(row[8], defaults.ticketPrefix),
-      currencySymbolOnLeft:
-          row.length > 9 ? row[9].toString() != '0' : true,
+      currencySymbolOnLeft: row.length > 9 ? row[9].toString() != '0' : true,
       messagingApp: MessagingApp.fromDb(
         row.length > 10 ? row[10].toString() : null,
       ),
@@ -312,18 +311,15 @@ class CsvBackupCodec implements BackupCodec {
     );
   }
 
-  WashOrder? _parseOrder(
-    List<Object?> row,
-    List<WashOrderItem> items,
-  ) {
+  WashOrder? _parseOrder(List<Object?> row, List<WashOrderItem> items) {
     if (row.length < 15) return null;
     final ticket = row[1].toString().trim();
-    final createdAt = DateTime.tryParse(row[6].toString());
+    final createdAt = _date(row[6].toString());
     if (ticket.isEmpty || createdAt == null) return null;
 
     final categoryId = int.tryParse(row[4].toString());
-    final startedAt = DateTime.tryParse(row[7].toString());
-    final completedAt = DateTime.tryParse(row[8].toString());
+    final startedAt = _date(row[7].toString());
+    final completedAt = _date(row[8].toString());
 
     return WashOrder(
       ticketNumber: ticket,
@@ -354,8 +350,14 @@ class CsvBackupCodec implements BackupCodec {
     if (ticket.isEmpty || serviceName.isEmpty || unitPrice == null) {
       return null;
     }
+    final createdAt = row.length > 6
+        ? _date(row[6].toString())
+        : null;
+    final key = createdAt == null
+        ? ticket
+        : '$ticket|${createdAt.toUtc().toIso8601String()}';
     return (
-      ticket,
+      key,
       WashOrderItem(
         serviceId: int.tryParse(row[2].toString()),
         serviceName: serviceName,
@@ -368,5 +370,10 @@ class CsvBackupCodec implements BackupCodec {
   String _text(Object? value, String fallback) {
     final text = value?.toString().trim() ?? '';
     return text.isEmpty ? fallback : text;
+  }
+
+  DateTime? _date(String value) {
+    final parsed = DateTime.tryParse(value.trim());
+    return parsed?.toLocal();
   }
 }

@@ -13,7 +13,9 @@ import 'package:autolavado_admin/domain/entities/wash_order_item.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 import 'package:autolavado_admin/domain/usecases/export_backup.dart';
 import 'package:autolavado_admin/domain/usecases/import_backup.dart';
+import 'package:autolavado_admin/domain/usecases/restore_backup.dart';
 
+import '../../fakes/fake_backup_restore_repository.dart';
 import '../../fakes/fake_business_settings_repository.dart';
 import '../../fakes/fake_service_repository.dart';
 import '../../fakes/fake_vehicle_category_repository.dart';
@@ -50,6 +52,8 @@ void main() {
     return WashOrder(
       ticketNumber: ticket,
       customerName: 'Ana',
+      customerPhone: '+573001234567',
+      customerId: '1020304050',
       plate: 'ABC123',
       categoryId: categoryId,
       status: OrderStatus.completed,
@@ -80,7 +84,8 @@ void main() {
       settingsRepository: settingsRepo ?? FakeBusinessSettingsRepository(),
       categoryRepository:
           categories ?? FakeVehicleCategoryRepository(categories: const [moto]),
-      serviceRepository: services ?? FakeServiceRepository(services: const [basic]),
+      serviceRepository:
+          services ?? FakeServiceRepository(services: const [basic]),
       orderRepository: orders ?? FakeWashOrderRepository(),
       backupCodecs: codecs,
     );
@@ -96,8 +101,20 @@ void main() {
       settingsRepository: settingsRepo ?? FakeBusinessSettingsRepository(),
       categoryRepository:
           categories ?? FakeVehicleCategoryRepository(categories: const [moto]),
-      serviceRepository: services ?? FakeServiceRepository(services: const [basic]),
+      serviceRepository:
+          services ?? FakeServiceRepository(services: const [basic]),
       orderRepository: orders ?? FakeWashOrderRepository(),
+      backupCodecs: codecs,
+    );
+  }
+
+  RestoreBackup buildRestore({
+    required FakeBackupRestoreRepository repository,
+    required FakeBusinessSettingsRepository settingsRepo,
+  }) {
+    return RestoreBackup(
+      repository: repository,
+      settingsRepository: settingsRepo,
       backupCodecs: codecs,
     );
   }
@@ -144,10 +161,7 @@ void main() {
       final orders = FakeWashOrderRepository(
         orders: [
           completedOrder(ticket: 'DENTRO'),
-          completedOrder(
-            ticket: 'FUERA',
-            completed: DateTime(2026, 5, 1),
-          ),
+          completedOrder(ticket: 'FUERA', completed: DateTime(2026, 5, 1)),
         ],
       );
 
@@ -176,10 +190,7 @@ void main() {
 
       final payload = BackupPayload(
         settings: settings,
-        categories: const [
-          moto,
-          car,
-        ],
+        categories: const [moto, car],
         services: const [
           basic,
           Service(
@@ -189,9 +200,7 @@ void main() {
             durationMinutes: 60,
           ),
         ],
-        prices: const [
-          ServicePrice(serviceId: 9, categoryId: 2, price: 18000),
-        ],
+        prices: const [ServicePrice(serviceId: 9, categoryId: 2, price: 18000)],
         orders: [
           completedOrder(),
           completedOrder(ticket: 'LB-0002', categoryId: 2).copyWith(
@@ -218,8 +227,9 @@ void main() {
       expect(result.isSuccess, isTrue);
       expect(result.valueOrNull, 1);
 
-      final imported = existingOrders.orders
-          .firstWhere((order) => order.ticketNumber == 'LB-0002');
+      final imported = existingOrders.orders.firstWhere(
+        (order) => order.ticketNumber == 'LB-0002',
+      );
       final newCar = categories.categories.firstWhere(
         (category) => category.name == 'Automóvil',
       );
@@ -255,6 +265,8 @@ void main() {
       expect(result.isSuccess, isTrue);
       expect(result.valueOrNull, 1);
       expect(orders.orders.single.ticketNumber, 'CSV-1');
+      expect(orders.orders.single.customerPhone, '+573001234567');
+      expect(orders.orders.single.customerId, '1020304050');
     });
 
     test('falla si el contenido no tiene datos', () async {
@@ -275,6 +287,86 @@ void main() {
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<BackupException>());
       expect(orders.orders, isEmpty);
+    });
+  });
+
+  group('RestoreBackup', () {
+    test('reemplaza todo el estado en lugar de combinar', () async {
+      final settingsRepo = FakeBusinessSettingsRepository(
+        settings: const BusinessSettings(businessName: 'Anterior'),
+      );
+      final categories = FakeVehicleCategoryRepository(
+        categories: const [moto],
+      );
+      final services = FakeServiceRepository(services: const [basic]);
+      final orders = FakeWashOrderRepository(
+        orders: [completedOrder(ticket: 'ANTERIOR')],
+      );
+      final restoreRepository = FakeBackupRestoreRepository(
+        categories: categories,
+        services: services,
+        orders: orders,
+      );
+      final useCase = buildRestore(
+        repository: restoreRepository,
+        settingsRepo: settingsRepo,
+      );
+
+      final payload = BackupPayload(
+        settings: const BusinessSettings(businessName: 'Restaurado'),
+        categories: const [car],
+        services: const [
+          Service(
+            id: 1,
+            name: 'Lavado completo',
+            basePrice: 15000,
+            durationMinutes: 60,
+          ),
+        ],
+        orders: [completedOrder(ticket: 'NUEVA')],
+      );
+
+      final result = await useCase(const JsonBackupCodec().encode(payload));
+
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, 1);
+      expect(orders.orders, hasLength(1));
+      expect(orders.orders.single.ticketNumber, 'NUEVA');
+      expect(categories.categories.single.name, 'Automóvil');
+      expect(services.services.single.name, 'Lavado completo');
+      expect(settingsRepo.settings.businessName, 'Restaurado');
+    });
+
+    test('restaura la configuración si falla la base', () async {
+      const previous = BusinessSettings(businessName: 'Anterior');
+      final settingsRepo = FakeBusinessSettingsRepository(settings: previous);
+      final categories = FakeVehicleCategoryRepository();
+      final services = FakeServiceRepository();
+      final orders = FakeWashOrderRepository(
+        orders: [completedOrder(ticket: 'ANTERIOR')],
+      );
+      final restoreRepository = FakeBackupRestoreRepository(
+        categories: categories,
+        services: services,
+        orders: orders,
+      )..fail = true;
+      final useCase = buildRestore(
+        repository: restoreRepository,
+        settingsRepo: settingsRepo,
+      );
+
+      final result = await useCase(
+        const JsonBackupCodec().encode(
+          BackupPayload(
+            settings: BusinessSettings(businessName: 'Nuevo'),
+            orders: [completedOrder(ticket: 'NUEVA')],
+          ),
+        ),
+      );
+
+      expect(result.isFailure, isTrue);
+      expect(settingsRepo.settings.businessName, 'Anterior');
+      expect(orders.orders.single.ticketNumber, 'ANTERIOR');
     });
   });
 }

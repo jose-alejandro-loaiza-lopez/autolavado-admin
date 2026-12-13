@@ -23,8 +23,14 @@ class ServiceDao {
 
   Future<int> delete(int id) async {
     final db = await _database.database;
-    await db.delete('service_prices', where: 'service_id = ?', whereArgs: [id]);
-    return db.delete('services', where: 'id = ?', whereArgs: [id]);
+    return db.transaction((txn) async {
+      await txn.delete(
+        'service_prices',
+        where: 'service_id = ?',
+        whereArgs: [id],
+      );
+      return txn.delete('services', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   Future<List<int>> insertBatch(List<Map<String, Object?>> maps) async {

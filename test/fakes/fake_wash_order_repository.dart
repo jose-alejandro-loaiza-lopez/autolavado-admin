@@ -33,6 +33,22 @@ class FakeWashOrderRepository implements WashOrderRepository {
   }
 
   @override
+  Future<List<WashOrder>> getHistoryInRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    return _orders.where((order) {
+      if (order.status != OrderStatus.completed &&
+          order.status != OrderStatus.canceled) {
+        return false;
+      }
+      final closed = order.completedAt;
+      if (closed == null) return false;
+      return !closed.isBefore(start) && !closed.isAfter(end);
+    }).toList();
+  }
+
+  @override
   Future<WashOrder?> getById(int id) async {
     for (final order in _orders) {
       if (order.id == id) return order;

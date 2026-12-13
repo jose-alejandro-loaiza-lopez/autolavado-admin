@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/di/app_scope.dart';
 import '../../core/result/result.dart';
 import '../../core/utils/formatters.dart';
+import '../../domain/entities/order_status.dart';
 import '../../domain/entities/wash_order.dart';
 import '../controllers/order_history_controller.dart';
 import '../widgets/date_range_selector.dart';
@@ -43,6 +44,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         getOrderHistory: dependencies.getOrderHistory,
         deleteOrder: dependencies.deleteOrder,
         getBusinessSettings: dependencies.getBusinessSettings,
+        autoBackup: dependencies.autoBackup,
       );
       _ownsController = true;
     }
@@ -61,9 +63,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return ListenableBuilder(
@@ -92,10 +92,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    OrderHistoryController controller,
-  ) {
+  Widget _buildBody(BuildContext context, OrderHistoryController controller) {
     final orders = controller.visibleOrders;
 
     if (controller.isLoading && controller.orders.isEmpty) {
@@ -122,6 +119,30 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             onPickEnd: () => _pickEndDate(controller),
           ),
           const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ChoiceChip(
+                label: const Text('Todas'),
+                selected: controller.statusFilter == null,
+                onSelected: (_) => controller.setStatusFilter(null),
+              ),
+              ChoiceChip(
+                label: const Text('Completadas'),
+                selected: controller.statusFilter == OrderStatus.completed,
+                onSelected: (_) =>
+                    controller.setStatusFilter(OrderStatus.completed),
+              ),
+              ChoiceChip(
+                label: const Text('Canceladas'),
+                selected: controller.statusFilter == OrderStatus.canceled,
+                onSelected: (_) =>
+                    controller.setStatusFilter(OrderStatus.canceled),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           SearchField(
             controller: _searchController,
             query: controller.query,
@@ -145,7 +166,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
                 const Spacer(),
                 Text(
-                  controller.formatCurrency(controller.total),
+                  controller.formatCurrency(controller.visibleTotal),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -183,16 +204,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ),
           subtitle: Text(
             '${Formatters.dateTime(order.completedAt ?? order.createdAt)} · '
-            '${order.paymentMethod.label}',
+            '${order.status.label}',
           ),
           trailing: Text(
             controller.formatCurrency(order.total),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => OrderReceiptScreen(order: order),
-            ),
+            MaterialPageRoute(builder: (_) => OrderReceiptScreen(order: order)),
           ),
         ),
       ),
@@ -229,9 +248,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
     switch (result) {
       case Failure<void>(:final error):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       case Success<void>():
         break;
     }
@@ -253,9 +272,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _pickEndDate(OrderHistoryController controller) async {
     final now = DateTime.now();
-    final initial = controller.endDate.isAfter(now)
-        ? now
-        : controller.endDate;
+    final initial = controller.endDate.isAfter(now) ? now : controller.endDate;
 
     final picked = await showDatePicker(
       context: context,

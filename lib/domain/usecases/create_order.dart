@@ -5,6 +5,7 @@ import '../entities/order_status.dart';
 import '../entities/wash_order.dart';
 import '../entities/wash_order_item.dart';
 import '../repositories/business_settings_repository.dart';
+import '../repositories/ticket_sequence_repository.dart';
 import '../repositories/wash_order_repository.dart';
 
 /// Crea una nueva orden de lavado.
@@ -14,13 +15,16 @@ class CreateOrder {
   CreateOrder({
     required WashOrderRepository orderRepository,
     required BusinessSettingsRepository settingsRepository,
+    required TicketSequenceRepository ticketSequenceRepository,
     Clock clock = systemClock,
   })  : _orderRepository = orderRepository,
         _settingsRepository = settingsRepository,
+        _ticketSequenceRepository = ticketSequenceRepository,
         _clock = clock;
 
   final WashOrderRepository _orderRepository;
   final BusinessSettingsRepository _settingsRepository;
+  final TicketSequenceRepository _ticketSequenceRepository;
   final Clock _clock;
 
   Future<Result<WashOrder>> call({
@@ -102,6 +106,10 @@ class CreateOrder {
       }
     }
 
-    return '$safePrefix-${(maxSequence + 1).toString().padLeft(4, '0')}';
+    final next = await _ticketSequenceRepository.next(
+      prefix: safePrefix,
+      minimum: maxSequence,
+    );
+    return '$safePrefix-${next.toString().padLeft(4, '0')}';
   }
 }

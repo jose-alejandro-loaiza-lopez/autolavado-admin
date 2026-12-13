@@ -129,6 +129,8 @@ void main() {
     expect(root['format'], JsonBackupCodec.formatMarker);
     expect(root['schemaVersion'], JsonBackupCodec.schemaVersion);
     expect(root['exportedAt'], isA<String>());
+    final firstOrderJson = (root['orders'] as List).first as Map;
+    expect(firstOrderJson['createdAt'], endsWith('Z'));
 
     expect(payload.settings?.businessName, 'Lavado El Brillo');
     expect(payload.settings?.taxRate, 19);

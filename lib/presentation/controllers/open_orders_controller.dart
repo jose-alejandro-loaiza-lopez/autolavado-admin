@@ -5,6 +5,7 @@ import '../../core/utils/formatters.dart';
 import '../../domain/entities/business_settings.dart';
 import '../../domain/entities/payment_method.dart';
 import '../../domain/entities/wash_order.dart';
+import '../../domain/services/auto_backup_service.dart';
 import '../../domain/usecases/cancel_order.dart';
 import '../../domain/usecases/complete_order.dart';
 import '../../domain/usecases/delete_order.dart';
@@ -23,13 +24,15 @@ class OpenOrdersController extends BaseController {
     required DeleteOrder deleteOrder,
     required GetBusinessSettings getBusinessSettings,
     Clock clock = systemClock,
-  })  : _getOpenOrders = getOpenOrders,
-        _startOrder = startOrder,
-        _completeOrder = completeOrder,
-        _cancelOrder = cancelOrder,
-        _deleteOrder = deleteOrder,
-        _getBusinessSettings = getBusinessSettings,
-        _clock = clock;
+    AutoBackupService? autoBackup,
+  }) : _getOpenOrders = getOpenOrders,
+       _startOrder = startOrder,
+       _completeOrder = completeOrder,
+       _cancelOrder = cancelOrder,
+       _deleteOrder = deleteOrder,
+       _getBusinessSettings = getBusinessSettings,
+       _clock = clock,
+       _autoBackup = autoBackup;
 
   final GetOpenOrders _getOpenOrders;
   final StartOrder _startOrder;
@@ -38,6 +41,7 @@ class OpenOrdersController extends BaseController {
   final DeleteOrder _deleteOrder;
   final GetBusinessSettings _getBusinessSettings;
   final Clock _clock;
+  final AutoBackupService? _autoBackup;
 
   List<WashOrder> _orders = [];
   String _query = '';
@@ -50,12 +54,12 @@ class OpenOrdersController extends BaseController {
   double get taxRate => _settings.taxRate;
 
   String formatCurrency(double amount) => Formatters.currency(
-        amount,
-        symbol: _settings.currencySymbol,
-        locale: _settings.currencyLocale,
-        decimalDigits: _settings.currencyDecimals,
-        symbolOnLeft: _settings.currencySymbolOnLeft,
-      );
+    amount,
+    symbol: _settings.currencySymbol,
+    locale: _settings.currencyLocale,
+    decimalDigits: _settings.currencyDecimals,
+    symbolOnLeft: _settings.currencySymbolOnLeft,
+  );
 
   String get query => _query;
 
@@ -66,8 +70,7 @@ class OpenOrdersController extends BaseController {
     return _orders.where((order) => order.matchesQuery(_query)).toList();
   }
 
-  int get pendingCount =>
-      _orders.where((order) => order.status.isOpen).length;
+  int get pendingCount => _orders.where((order) => order.status.isOpen).length;
 
   double get openTotal =>
       _orders.fold<double>(0, (sum, order) => sum + order.total);
@@ -123,7 +126,10 @@ class OpenOrdersController extends BaseController {
       discount: discount,
       notes: notes,
     );
-    if (result.isSuccess) await load();
+    if (result.isSuccess) {
+      _autoBackup?.notifyChange('despacho');
+      await load();
+    }
     return result;
   }
 
@@ -135,7 +141,10 @@ class OpenOrdersController extends BaseController {
       );
     }
     final result = await _cancelOrder(id);
-    if (result.isSuccess) await load();
+    if (result.isSuccess) {
+      _autoBackup?.notifyChange('cancelacion');
+      await load();
+    }
     return result;
   }
 
@@ -147,7 +156,10 @@ class OpenOrdersController extends BaseController {
       );
     }
     final result = await _deleteOrder(id);
-    if (result.isSuccess) await load();
+    if (result.isSuccess) {
+      _autoBackup?.notifyChange('eliminacion');
+      await load();
+    }
     return result;
   }
 }

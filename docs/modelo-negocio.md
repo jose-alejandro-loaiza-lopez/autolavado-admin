@@ -51,6 +51,10 @@ historial.
 6. La base de datos es local y el respaldo es JSON (con CSV opcional legible).
 7. El nombre del cliente es el único dato obligatorio de la orden; el celular
    se guarda en formato internacional usando el código de país configurado.
+8. El respaldo automático guarda un snapshot completo en una carpeta externa
+   después de cada ingreso, despacho, cancelación, eliminación e importación;
+   conserva el último archivo de cada día durante 7 días y reintenta los
+   pendientes al abrir la aplicación.
 
 ## Flujo principal
 

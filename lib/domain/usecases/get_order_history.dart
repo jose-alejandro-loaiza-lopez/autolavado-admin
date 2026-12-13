@@ -12,6 +12,6 @@ class GetOrderHistory {
     if (start == null || end == null) {
       return _repository.getAll();
     }
-    return _repository.getCompletedInRange(start, end);
+    return _repository.getHistoryInRange(start, end);
   }
 }

@@ -158,7 +158,7 @@ class _OrderReportsScreenState extends State<OrderReportsScreen> {
           _buildGroupCard(
             context,
             controller,
-            'Ingresos por servicio',
+            'Ventas brutas por servicio',
             report.byService,
           ),
           _buildGroupCard(

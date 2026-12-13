@@ -5,11 +5,13 @@ import '../entities/service_price.dart';
 import '../entities/vehicle_category.dart';
 import '../entities/wash_order.dart';
 import '../entities/wash_order_item.dart';
+import '../repositories/backup_merge_repository.dart';
 import '../repositories/business_settings_repository.dart';
 import '../repositories/service_repository.dart';
 import '../repositories/vehicle_category_repository.dart';
 import '../repositories/wash_order_repository.dart';
 import '../services/backup_codec.dart';
+import '../services/backup_isolate.dart';
 
 /// Restaura un respaldo sin duplicar catálogo ni órdenes.
 ///
@@ -21,26 +23,54 @@ class ImportBackup {
     required ServiceRepository serviceRepository,
     required WashOrderRepository orderRepository,
     required BackupCodecRegistry backupCodecs,
-  })  : _settingsRepository = settingsRepository,
-        _categoryRepository = categoryRepository,
-        _serviceRepository = serviceRepository,
-        _orderRepository = orderRepository,
-        _backupCodecs = backupCodecs;
+    BackupMergeRepository? mergeRepository,
+  }) : _settingsRepository = settingsRepository,
+       _categoryRepository = categoryRepository,
+       _serviceRepository = serviceRepository,
+       _orderRepository = orderRepository,
+       _backupCodecs = backupCodecs,
+       _mergeRepository = mergeRepository;
 
   final BusinessSettingsRepository _settingsRepository;
   final VehicleCategoryRepository _categoryRepository;
   final ServiceRepository _serviceRepository;
   final WashOrderRepository _orderRepository;
   final BackupCodecRegistry _backupCodecs;
+  final BackupMergeRepository? _mergeRepository;
 
   Future<Result<int>> call(String content) async {
     try {
-      final payload = _backupCodecs.detect(content).decode(content);
+      final payload = await decodeBackupInIsolate(
+        _backupCodecs.detect(content),
+        content,
+      );
 
       if (payload.isEmpty) {
         return const Failure(
           BackupException('El archivo no contiene datos para importar'),
         );
+      }
+
+      final mergeRepository = _mergeRepository;
+      if (mergeRepository != null) {
+        final previousSettings = await _settingsRepository.get();
+        final newSettings = payload.settings;
+        if (newSettings != null) {
+          await _settingsRepository.save(newSettings);
+        }
+
+        try {
+          return Success(await mergeRepository.merge(payload));
+        } catch (error) {
+          if (newSettings != null) {
+            try {
+              await _settingsRepository.save(previousSettings);
+            } catch (_) {
+              // La transacción SQLite ya se revirtió; se conserva el error.
+            }
+          }
+          rethrow;
+        }
       }
 
       if (payload.settings != null) {
@@ -179,9 +209,7 @@ class ImportBackup {
     if (orders.isEmpty) return 0;
 
     final existing = await _orderRepository.getAll();
-    final keys = <String>{
-      for (final order in existing) _orderKey(order),
-    };
+    final keys = <String>{for (final order in existing) _orderKey(order)};
 
     final toInsert = <WashOrder>[];
     for (final order in orders) {
@@ -204,6 +232,8 @@ class ImportBackup {
         WashOrder(
           ticketNumber: order.ticketNumber,
           customerName: order.customerName,
+          customerPhone: order.customerPhone,
+          customerId: order.customerId,
           plate: order.plate,
           categoryId: order.categoryId == null
               ? null
@@ -233,5 +263,5 @@ class ImportBackup {
   String _key(String value) => value.trim().toLowerCase();
 
   String _orderKey(WashOrder order) =>
-      '${order.ticketNumber}|${order.createdAt.toIso8601String()}';
+      '${order.ticketNumber}|${order.createdAt.toUtc().toIso8601String()}';
 }

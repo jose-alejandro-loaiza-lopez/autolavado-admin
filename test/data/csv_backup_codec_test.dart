@@ -144,4 +144,44 @@ void main() {
 
     expect(payload.isEmpty, isTrue);
   });
+
+  test('no mezcla ítems de órdenes con el mismo ticket', () {
+    final first = DateTime(2026, 6, 15, 8);
+    final second = DateTime(2026, 6, 16, 8);
+    final csv = codec.encode(
+      BackupPayload(
+        orders: [
+          WashOrder(
+            ticketNumber: 'LB-0001',
+            customerName: 'Ana',
+            createdAt: first,
+            status: OrderStatus.completed,
+            completedAt: first,
+            items: const [
+              WashOrderItem(serviceName: 'Lavado básico', unitPrice: 8000),
+            ],
+          ),
+          WashOrder(
+            ticketNumber: 'LB-0001',
+            customerName: 'Luis',
+            createdAt: second,
+            status: OrderStatus.completed,
+            completedAt: second,
+            items: const [
+              WashOrderItem(serviceName: 'Lavado completo', unitPrice: 15000),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final payload = codec.decode(csv);
+
+    expect(payload.orders, hasLength(2));
+    final restored = {
+      for (final order in payload.orders) order.customerName: order.items.single,
+    };
+    expect(restored['Ana']?.serviceName, 'Lavado básico');
+    expect(restored['Luis']?.serviceName, 'Lavado completo');
+  });
 }

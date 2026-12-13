@@ -20,7 +20,7 @@ class JsonBackupCodec implements BackupCodec {
   const JsonBackupCodec();
 
   /// Versión del esquema de respaldo.
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   /// Marca que identifica un archivo de respaldo de la aplicación.
   static const String formatMarker = 'autolavado_admin_backup';
@@ -31,11 +31,19 @@ class JsonBackupCodec implements BackupCodec {
   BackupFormat get format => BackupFormat.json;
 
   @override
-  String encode(BackupPayload payload) {
-    return _encoder.convert({
+  String encode(BackupPayload payload, {bool compact = false}) {
+    final map = _toMap(payload);
+    return compact ? jsonEncode(map) : _encoder.convert(map);
+  }
+
+  /// Representación JSON-ready del respaldo, sin convertirlo a texto.
+  ///
+  /// Permite codificar en un isolate sin mover la lógica de negocio.
+  Map<String, dynamic> _toMap(BackupPayload payload) {
+    return {
       'format': formatMarker,
       'schemaVersion': schemaVersion,
-      'exportedAt': DateTime.now().toIso8601String(),
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
       if (payload.settings != null)
         'settings': {
           'businessName': payload.settings!.businessName,
@@ -91,9 +99,9 @@ class JsonBackupCodec implements BackupCodec {
             'plate': order.plate,
             'categoryId': order.categoryId,
             'status': order.status.dbValue,
-            'createdAt': order.createdAt.toIso8601String(),
-            'startedAt': order.startedAt?.toIso8601String(),
-            'completedAt': order.completedAt?.toIso8601String(),
+            'createdAt': order.createdAt.toUtc().toIso8601String(),
+            'startedAt': order.startedAt?.toUtc().toIso8601String(),
+            'completedAt': order.completedAt?.toUtc().toIso8601String(),
             'subtotal': order.subtotal,
             'discount': order.discount,
             'tax': order.tax,
@@ -111,7 +119,7 @@ class JsonBackupCodec implements BackupCodec {
             ],
           },
       ],
-    });
+    };
   }
 
   @override
@@ -126,6 +134,19 @@ class JsonBackupCodec implements BackupCodec {
     if (decoded is! Map<String, dynamic>) {
       throw const BackupException(
         'El respaldo no tiene la estructura esperada',
+      );
+    }
+
+    final format = _string(decoded['format']);
+    if (format != null && format != formatMarker) {
+      throw const BackupException(
+        'El archivo no corresponde a un respaldo de esta aplicación',
+      );
+    }
+    final version = _int(decoded['schemaVersion']);
+    if (version != null && version > schemaVersion) {
+      throw const BackupException(
+        'El respaldo fue creado por una versión más reciente de la aplicación',
       );
     }
 
@@ -152,18 +173,14 @@ class JsonBackupCodec implements BackupCodec {
     if (row is! Map) return null;
     const defaults = BusinessSettings();
     return BusinessSettings(
-      businessName:
-          _string(row['businessName']) ?? defaults.businessName,
+      businessName: _string(row['businessName']) ?? defaults.businessName,
       address: _string(row['address']) ?? defaults.address,
       phone: _string(row['phone']) ?? defaults.phone,
-      currencySymbol:
-          _string(row['currencySymbol']) ?? defaults.currencySymbol,
-      currencyLocale:
-          _string(row['currencyLocale']) ?? defaults.currencyLocale,
+      currencySymbol: _string(row['currencySymbol']) ?? defaults.currencySymbol,
+      currencyLocale: _string(row['currencyLocale']) ?? defaults.currencyLocale,
       currencyDecimals:
           _int(row['currencyDecimals']) ?? defaults.currencyDecimals,
-      currencySymbolOnLeft:
-          _bool(row['currencySymbolOnLeft'], fallback: true),
+      currencySymbolOnLeft: _bool(row['currencySymbolOnLeft'], fallback: true),
       taxRate: _double(row['taxRate']) ?? defaults.taxRate,
       ticketPrefix: _string(row['ticketPrefix']) ?? defaults.ticketPrefix,
       messagingApp: MessagingApp.fromDb(_string(row['messagingApp'])),
@@ -287,6 +304,6 @@ class JsonBackupCodec implements BackupCodec {
   static DateTime? _date(Object? value) {
     final raw = _string(value)?.trim();
     if (raw == null || raw.isEmpty) return null;
-    return DateTime.tryParse(raw);
+    return DateTime.tryParse(raw)?.toLocal();
   }
 }

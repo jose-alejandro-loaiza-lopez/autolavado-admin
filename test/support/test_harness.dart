@@ -8,9 +8,12 @@ import 'package:autolavado_admin/domain/entities/wash_order.dart';
 import 'package:autolavado_admin/domain/services/backup_codec.dart';
 
 import '../fakes/fake_backup_file_repository.dart';
+import '../fakes/fake_backup_restore_repository.dart';
 import '../fakes/fake_business_settings_repository.dart';
+import '../fakes/fake_off_device_backup_repository.dart';
 import '../fakes/fake_service_repository.dart';
 import '../fakes/fake_theme_repository.dart';
+import '../fakes/fake_ticket_sequence_repository.dart';
 import '../fakes/fake_vehicle_category_repository.dart';
 import '../fakes/fake_wash_order_repository.dart';
 
@@ -22,15 +25,22 @@ class TestHarness {
     List<WashOrder> orders = const [],
     BusinessSettings settings = const BusinessSettings(),
     DateTime? now,
-  })  : vehicleCategories = FakeVehicleCategoryRepository(
-          categories: categories,
-        ),
-        services = FakeServiceRepository(services: services),
-        washOrders = FakeWashOrderRepository(orders: orders),
-        businessSettings = FakeBusinessSettingsRepository(settings: settings),
-        theme = FakeThemeRepository(),
-        backupFiles = FakeBackupFileRepository(),
-        now = now ?? DateTime(2026, 6, 15, 10) {
+  }) : vehicleCategories = FakeVehicleCategoryRepository(
+         categories: categories,
+       ),
+       services = FakeServiceRepository(services: services),
+       washOrders = FakeWashOrderRepository(orders: orders),
+       businessSettings = FakeBusinessSettingsRepository(settings: settings),
+       theme = FakeThemeRepository(),
+       backupFiles = FakeBackupFileRepository(),
+       offDeviceBackup = FakeOffDeviceBackupRepository(now: now),
+       ticketSequence = FakeTicketSequenceRepository(),
+       now = now ?? DateTime(2026, 6, 15, 10) {
+    backupRestore = FakeBackupRestoreRepository(
+      categories: vehicleCategories,
+      services: this.services,
+      orders: washOrders,
+    );
     dependencies = AppDependencies(
       vehicleCategoryRepository: vehicleCategories,
       serviceRepository: this.services,
@@ -42,6 +52,9 @@ class TestHarness {
         const CsvBackupCodec(),
       ]),
       backupFileRepository: backupFiles,
+      offDeviceBackupRepository: offDeviceBackup,
+      backupRestoreRepository: backupRestore,
+      ticketSequenceRepository: ticketSequence,
       clock: () => this.now,
     );
   }
@@ -52,6 +65,9 @@ class TestHarness {
   final FakeBusinessSettingsRepository businessSettings;
   final FakeThemeRepository theme;
   final FakeBackupFileRepository backupFiles;
+  final FakeOffDeviceBackupRepository offDeviceBackup;
+  late final FakeBackupRestoreRepository backupRestore;
+  final FakeTicketSequenceRepository ticketSequence;
   final DateTime now;
 
   late final AppDependencies dependencies;

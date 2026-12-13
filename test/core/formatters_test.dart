@@ -58,11 +58,7 @@ void main() {
 
   test('coloca el símbolo a la izquierda aunque el locale lo ponga a la '
       'derecha', () {
-    final formatted = Formatters.currency(
-      12500,
-      symbol: r'$',
-      locale: 'es_CO',
-    );
+    final formatted = Formatters.currency(12500, symbol: r'$', locale: 'es_CO');
 
     expect(formatted, r'$12.500');
     expect(formatted.indexOf(r'$'), 0);
@@ -79,8 +75,11 @@ void main() {
     expect(formatted, r'$12,500');
   });
 
-  test('capitaliza la primera letra', () {
-    expect(Formatters.capitalize('carro'), 'Carro');
-    expect(Formatters.capitalize(''), '');
+  test('interpreta montos con separadores regionales', () {
+    expect(Formatters.parseDecimal('10,5', locale: 'es_CO'), 10.5);
+    expect(Formatters.parseDecimal('10.500', locale: 'es_CO'), 10500);
+    expect(Formatters.parseDecimal('10,500.25', locale: 'en_US'), 10500.25);
+    expect(Formatters.parseDecimal('', locale: 'es_CO'), isNull);
+    expect(Formatters.parseDecimal('abc', locale: 'es_CO'), isNull);
   });
 }

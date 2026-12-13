@@ -30,6 +30,14 @@ class WashOrderRepositoryImpl implements WashOrderRepository {
   }
 
   @override
+  Future<List<WashOrder>> getHistoryInRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    return _withItems(await _dao.getHistoryInRange(start, end));
+  }
+
+  @override
   Future<WashOrder?> getById(int id) async {
     final row = await _dao.getById(id);
     if (row == null) return null;

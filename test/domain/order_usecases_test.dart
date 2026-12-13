@@ -74,6 +74,46 @@ void main() {
       expect(third.valueOrNull!.ticketNumber, 'AL-0003');
     });
 
+    test('no reutiliza el ticket al eliminar el consecutivo más alto', () async {
+      final harness = TestHarness();
+      final first = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Ana',
+      );
+      final second = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Luis',
+      );
+
+      expect(first.valueOrNull!.ticketNumber, 'AL-0001');
+      expect(second.valueOrNull!.ticketNumber, 'AL-0002');
+
+      await harness.dependencies.deleteOrder(second.valueOrNull!.id!);
+
+      final third = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Pedro',
+      );
+
+      expect(third.valueOrNull!.ticketNumber, 'AL-0003');
+    });
+
+    test('no reinicia el consecutivo al borrar todo el historial', () async {
+      final harness = TestHarness();
+      await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Ana',
+      );
+      await harness.dependencies.clearOrders();
+
+      final next = await harness.dependencies.createOrder(
+        items: const [basicItem],
+        customerName: 'Luis',
+      );
+
+      expect(next.valueOrNull!.ticketNumber, 'AL-0002');
+    });
+
     test('rechaza órdenes sin servicios', () async {
       final harness = TestHarness();
 

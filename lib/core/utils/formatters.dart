@@ -33,13 +33,13 @@ class Formatters {
     final effectiveLocale = locale ?? 'es_CO';
     final effectiveDigits = decimalDigits ?? 0;
 
-    final number = _decimalFormat(effectiveLocale, effectiveDigits)
-        .format(amount);
+    final number = _decimalFormat(
+      effectiveLocale,
+      effectiveDigits,
+    ).format(amount);
     if (effectiveSymbol.isEmpty) return number;
 
-    return symbolOnLeft
-        ? '$effectiveSymbol$number'
-        : '$number$effectiveSymbol';
+    return symbolOnLeft ? '$effectiveSymbol$number' : '$number$effectiveSymbol';
   }
 
   static NumberFormat _decimalFormat(String locale, int decimalDigits) {
@@ -57,6 +57,25 @@ class Formatters {
 
   static String date(DateTime date) => _date.format(date);
 
+  /// Interpreta un monto escrito por el usuario respetando el locale.
+  ///
+  /// Acepta tanto `10.5` como `10,5` según los separadores configurados. Los
+  /// valores vacíos o no numéricos devuelven `null` para que la interfaz pueda
+  /// validarlos en lugar de convertirlos silenciosamente en cero.
+  static double? parseDecimal(String text, {String locale = 'es_CO'}) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return null;
+
+    try {
+      final parsed = _decimalFormat(locale, 2).parse(trimmed).toDouble();
+      return parsed.isFinite ? parsed : null;
+    } on FormatException {
+      final normalized = trimmed.replaceAll(' ', '').replaceAll(',', '.');
+      final parsed = double.tryParse(normalized);
+      return parsed != null && parsed.isFinite ? parsed : null;
+    }
+  }
+
   static String duration(Duration duration) {
     final days = duration.inDays;
     final hours = duration.inHours.remainder(24);
@@ -70,10 +89,5 @@ class Formatters {
     if (seconds > 0 || parts.isEmpty) parts.add('${seconds}s');
 
     return parts.join(' ');
-  }
-
-  static String capitalize(String text) {
-    if (text.isEmpty) return text;
-    return text[0].toUpperCase() + text.substring(1);
   }
 }

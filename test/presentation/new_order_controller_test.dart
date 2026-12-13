@@ -20,6 +20,33 @@ void main() {
     return controller;
   }
 
+  group('NewOrderController respaldo automático', () {
+    test('programa un respaldo al crear la orden', () async {
+      final harness = TestHarness(services: const [basic]);
+      final controller = NewOrderController(
+        getServices: harness.dependencies.getServices,
+        getVehicleCategories: harness.dependencies.getVehicleCategories,
+        getBusinessSettings: harness.dependencies.getBusinessSettings,
+        createOrder: harness.dependencies.createOrder,
+        serviceRepository: harness.services,
+        autoBackup: harness.dependencies.autoBackup,
+      );
+      await controller.load();
+
+      controller.setCustomerName('Ana');
+      controller.toggle(basic);
+      final result = await controller.submit();
+      await harness.dependencies.autoBackup.flush();
+
+      expect(result.isSuccess, isTrue);
+      expect(harness.offDeviceBackup.files, hasLength(1));
+      expect(
+        harness.offDeviceBackup.files.keys.single,
+        startsWith('autolavado_2026-06-15_'),
+      );
+    });
+  });
+
   group('NewOrderController descuentos', () {
     test('aplica el descuento como monto absoluto', () async {
       final harness = TestHarness(services: const [basic, premium]);

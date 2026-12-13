@@ -27,9 +27,26 @@ class WashOrderDao {
     final db = await _database.database;
     return db.query(
       'wash_orders',
-      where: "status = 'completed' AND completed_at >= ? "
+      where:
+          "status = 'completed' AND completed_at >= ? "
           'AND completed_at <= ?',
-      whereArgs: [start.toIso8601String(), end.toIso8601String()],
+      whereArgs: _rangeArgs(start, end),
+      orderBy: 'completed_at DESC',
+    );
+  }
+
+  /// Órdenes cerradas (completadas o canceladas) dentro de un rango.
+  Future<List<Map<String, Object?>>> getHistoryInRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final db = await _database.database;
+    return db.query(
+      'wash_orders',
+      where:
+          "status IN ('completed', 'canceled') AND completed_at >= ? "
+          'AND completed_at <= ?',
+      whereArgs: _rangeArgs(start, end),
       orderBy: 'completed_at DESC',
     );
   }
@@ -51,12 +68,33 @@ class WashOrderDao {
   ) async {
     if (orderIds.isEmpty) return const [];
     final db = await _database.database;
-    final placeholders = List.filled(orderIds.length, '?').join(',');
-    return db.rawQuery(
-      'SELECT * FROM wash_order_items WHERE order_id IN ($placeholders) '
-      'ORDER BY id ASC',
-      orderIds,
-    );
+
+    // SQLite tiene un límite de variables por consulta (999 en versiones
+    // antiguas). Se consulta por lotes para que el historial grande no rompa
+    // la exportación ni la creación de órdenes.
+    const batchSize = 900;
+    final rows = <Map<String, Object?>>[];
+    for (var start = 0; start < orderIds.length; start += batchSize) {
+      final end = (start + batchSize < orderIds.length)
+          ? start + batchSize
+          : orderIds.length;
+      final batch = orderIds.sublist(start, end);
+      final placeholders = List.filled(batch.length, '?').join(',');
+      rows.addAll(
+        await db.rawQuery(
+          'SELECT * FROM wash_order_items WHERE order_id IN ($placeholders) '
+          'ORDER BY id ASC',
+          batch,
+        ),
+      );
+    }
+
+    rows.sort((a, b) {
+      final idA = a['id'] as int? ?? 0;
+      final idB = b['id'] as int? ?? 0;
+      return idA.compareTo(idB);
+    });
+    return rows;
   }
 
   Future<List<Map<String, Object?>>> getItems(int orderId) async {
@@ -78,10 +116,7 @@ class WashOrderDao {
     return db.transaction((txn) async {
       final orderId = await txn.insert('wash_orders', orderMap);
       for (final item in itemMaps) {
-        await txn.insert('wash_order_items', {
-          ...item,
-          'order_id': orderId,
-        });
+        await txn.insert('wash_order_items', {...item, 'order_id': orderId});
       }
       return orderId;
     });
@@ -107,10 +142,7 @@ class WashOrderDao {
         whereArgs: [id],
       );
       for (final item in itemMaps) {
-        await txn.insert('wash_order_items', {
-          ...item,
-          'order_id': id,
-        });
+        await txn.insert('wash_order_items', {...item, 'order_id': id});
       }
     });
   }
@@ -135,10 +167,7 @@ class WashOrderDao {
     });
   }
 
-  Future<Map<String, Object?>> getSummary(
-    DateTime start,
-    DateTime end,
-  ) async {
+  Future<Map<String, Object?>> getSummary(DateTime start, DateTime end) async {
     final db = await _database.database;
     final result = await db.rawQuery(
       'SELECT COUNT(*) AS count, '
@@ -147,7 +176,7 @@ class WashOrderDao {
       'COALESCE(SUM(total), 0) AS total '
       "FROM wash_orders WHERE status = 'completed' "
       'AND completed_at >= ? AND completed_at <= ?',
-      [start.toIso8601String(), end.toIso8601String()],
+      [start.toUtc().toIso8601String(), end.toUtc().toIso8601String()],
     );
     return result.first;
   }
@@ -166,7 +195,7 @@ class WashOrderDao {
       "WHERE o.status = 'completed' "
       'AND o.completed_at >= ? AND o.completed_at <= ? '
       'GROUP BY i.service_name ORDER BY total DESC',
-      [start.toIso8601String(), end.toIso8601String()],
+      [start.toUtc().toIso8601String(), end.toUtc().toIso8601String()],
     );
   }
 
@@ -184,7 +213,7 @@ class WashOrderDao {
       "WHERE o.status = 'completed' "
       'AND o.completed_at >= ? AND o.completed_at <= ? '
       'GROUP BY c.name ORDER BY total DESC',
-      [start.toIso8601String(), end.toIso8601String()],
+      [start.toUtc().toIso8601String(), end.toUtc().toIso8601String()],
     );
   }
 
@@ -199,7 +228,12 @@ class WashOrderDao {
       "FROM wash_orders WHERE status = 'completed' "
       'AND completed_at >= ? AND completed_at <= ? '
       'GROUP BY payment_method ORDER BY total DESC',
-      [start.toIso8601String(), end.toIso8601String()],
+      [start.toUtc().toIso8601String(), end.toUtc().toIso8601String()],
     );
   }
+
+  List<String> _rangeArgs(DateTime start, DateTime end) => [
+    start.toUtc().toIso8601String(),
+    end.toUtc().toIso8601String(),
+  ];
 }

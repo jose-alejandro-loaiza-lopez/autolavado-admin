@@ -58,6 +58,11 @@ kotlin {
     }
 }
 
+dependencies {
+    // Acceso a la carpeta elegida por el usuario mediante SAF.
+    implementation("androidx.documentfile:documentfile:1.0.1")
+}
+
 flutter {
     source = "../.."
 }

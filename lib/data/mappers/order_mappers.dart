@@ -4,6 +4,8 @@ import '../../domain/entities/wash_order.dart';
 import '../../domain/entities/wash_order_item.dart';
 
 /// Traducción entre órdenes de lavado y filas de SQLite.
+///
+/// Las fechas se guardan en UTC y se convierten a la zona local al leerlas.
 class WashOrderMapper {
   const WashOrderMapper._();
 
@@ -23,9 +25,9 @@ class WashOrderMapper {
       plate: map['plate'] as String? ?? '',
       categoryId: map['category_id'] as int?,
       status: OrderStatus.fromDb(map['status'] as String?),
-      createdAt: DateTime.parse(map['created_at'] as String),
-      startedAt: startedAt == null ? null : DateTime.parse(startedAt),
-      completedAt: completedAt == null ? null : DateTime.parse(completedAt),
+      createdAt: _localDate(map['created_at'] as String),
+      startedAt: startedAt == null ? null : _localDate(startedAt),
+      completedAt: completedAt == null ? null : _localDate(completedAt),
       subtotal: (map['subtotal'] as num? ?? 0).toDouble(),
       discount: (map['discount'] as num? ?? 0).toDouble(),
       tax: (map['tax'] as num? ?? 0).toDouble(),
@@ -46,9 +48,13 @@ class WashOrderMapper {
       'plate': order.plate,
       'category_id': order.categoryId,
       'status': order.status.dbValue,
-      'created_at': order.createdAt.toIso8601String(),
-      'started_at': order.startedAt?.toIso8601String(),
-      'completed_at': order.completedAt?.toIso8601String(),
+      'created_at': _utcDate(order.createdAt),
+      'started_at': order.startedAt == null
+          ? null
+          : _utcDate(order.startedAt!),
+      'completed_at': order.completedAt == null
+          ? null
+          : _utcDate(order.completedAt!),
       'subtotal': order.subtotal,
       'discount': order.discount,
       'tax': order.tax,
@@ -57,6 +63,10 @@ class WashOrderMapper {
       'notes': order.notes,
     };
   }
+
+  static DateTime _localDate(String value) => DateTime.parse(value).toLocal();
+
+  static String _utcDate(DateTime value) => value.toUtc().toIso8601String();
 }
 
 class WashOrderItemMapper {

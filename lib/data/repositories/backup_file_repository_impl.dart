@@ -23,7 +23,8 @@ class BackupFileRepositoryImpl implements BackupFileRepository {
 
   @override
   Future<void> shareBackupFile(String content, String fileName) async {
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await getTemporaryDirectory();
+    await _cleanOldBackups(directory);
     final file = File('${directory.path}/$fileName');
     await file.writeAsString(content);
 
@@ -31,5 +32,28 @@ class BackupFileRepositoryImpl implements BackupFileRepository {
       [XFile(file.path)],
       text: 'Respaldo Autolavado Admin',
     );
+  }
+
+  /// Elimina exportaciones temporales antiguas para no conservar datos
+  /// personales ni llenar el almacenamiento del dispositivo.
+  Future<void> _cleanOldBackups(Directory directory) async {
+    final cutoff = DateTime.now().subtract(const Duration(days: 1));
+    try {
+      await for (final entity in directory.list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (!name.startsWith('autolavado_backup_')) continue;
+        final modified = await entity.lastModified();
+        if (modified.isBefore(cutoff)) {
+          try {
+            await entity.delete();
+          } catch (_) {
+            // La limpieza es best-effort.
+          }
+        }
+      }
+    } catch (_) {
+      // Si no se puede listar, la exportación actual sigue funcionando.
+    }
   }
 }

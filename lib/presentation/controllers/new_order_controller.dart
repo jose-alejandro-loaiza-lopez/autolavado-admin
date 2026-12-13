@@ -8,6 +8,7 @@ import '../../domain/entities/vehicle_category.dart';
 import '../../domain/entities/wash_order.dart';
 import '../../domain/entities/wash_order_item.dart';
 import '../../domain/repositories/service_repository.dart';
+import '../../domain/services/auto_backup_service.dart';
 import '../../domain/usecases/create_order.dart';
 import '../../domain/usecases/get_business_settings.dart';
 import '../../domain/usecases/get_services.dart';
@@ -22,17 +23,20 @@ class NewOrderController extends BaseController {
     required GetBusinessSettings getBusinessSettings,
     required CreateOrder createOrder,
     required ServiceRepository serviceRepository,
-  })  : _getServices = getServices,
-        _getVehicleCategories = getVehicleCategories,
-        _getBusinessSettings = getBusinessSettings,
-        _createOrder = createOrder,
-        _serviceRepository = serviceRepository;
+    AutoBackupService? autoBackup,
+  }) : _getServices = getServices,
+       _getVehicleCategories = getVehicleCategories,
+       _getBusinessSettings = getBusinessSettings,
+       _createOrder = createOrder,
+       _serviceRepository = serviceRepository,
+       _autoBackup = autoBackup;
 
   final GetServices _getServices;
   final GetVehicleCategories _getVehicleCategories;
   final GetBusinessSettings _getBusinessSettings;
   final CreateOrder _createOrder;
   final ServiceRepository _serviceRepository;
+  final AutoBackupService? _autoBackup;
 
   List<Service> _services = [];
   List<VehicleCategory> _categories = [];
@@ -58,12 +62,12 @@ class NewOrderController extends BaseController {
   BusinessSettings get settings => _settings;
 
   String formatCurrency(double amount) => Formatters.currency(
-        amount,
-        symbol: _settings.currencySymbol,
-        locale: _settings.currencyLocale,
-        decimalDigits: _settings.currencyDecimals,
-        symbolOnLeft: _settings.currencySymbolOnLeft,
-      );
+    amount,
+    symbol: _settings.currencySymbol,
+    locale: _settings.currencyLocale,
+    decimalDigits: _settings.currencyDecimals,
+    symbolOnLeft: _settings.currencySymbolOnLeft,
+  );
 
   int? get categoryId => _categoryId;
 
@@ -128,10 +132,10 @@ class NewOrderController extends BaseController {
   }
 
   OrderTotals get totals => WashOrder.calculateTotals(
-        items: items,
-        discount: discountAmount,
-        taxRate: _settings.taxRate,
-      );
+    items: items,
+    discount: discountAmount,
+    taxRate: _settings.taxRate,
+  );
 
   /// Suma de los servicios seleccionados, sin descuentos ni impuestos.
   double get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
@@ -196,28 +200,25 @@ class NewOrderController extends BaseController {
     notify();
   }
 
+  /// Actualiza el descuento desde el texto del formulario respetando el locale.
+  ///
+  /// Si el texto está vacío se vuelve a cero. Un valor inválido se ignora para
+  /// no reemplazar el último descuento válido por cero.
+  void setDiscountFromText(String value) {
+    if (value.trim().isEmpty) {
+      setDiscount(0);
+      return;
+    }
+    final parsed = Formatters.parseDecimal(
+      value,
+      locale: _settings.currencyLocale,
+    );
+    if (parsed != null) setDiscount(parsed);
+  }
+
   void setDiscountIsPercentage(bool value) {
     if (_discountIsPercentage == value) return;
     _discountIsPercentage = value;
-    notify();
-  }
-
-  void increment(Service service) {
-    final id = service.id;
-    if (id == null) return;
-    _selected[id] = (_selected[id] ?? 0) + 1;
-    notify();
-  }
-
-  void decrement(Service service) {
-    final id = service.id;
-    if (id == null) return;
-    final current = _selected[id] ?? 0;
-    if (current <= 1) {
-      _selected.remove(id);
-    } else {
-      _selected[id] = current - 1;
-    }
     notify();
   }
 
@@ -248,6 +249,9 @@ class NewOrderController extends BaseController {
       categoryId: _categoryId,
       notes: _notes,
       discount: discountAmount,
-    );
+    ).then((result) {
+      if (result.isSuccess) _autoBackup?.notifyChange('ingreso');
+      return result;
+    });
   }
 }

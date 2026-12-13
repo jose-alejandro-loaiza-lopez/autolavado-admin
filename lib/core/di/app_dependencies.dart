@@ -6,17 +6,26 @@ import '../../data/local/service_dao.dart';
 import '../../data/local/vehicle_category_dao.dart';
 import '../../data/local/wash_order_dao.dart';
 import '../../data/repositories/backup_file_repository_impl.dart';
+import '../../data/repositories/backup_merge_repository_impl.dart';
+import '../../data/repositories/backup_restore_repository_impl.dart';
 import '../../data/repositories/business_settings_repository_impl.dart';
+import '../../data/repositories/saf_backup_repository.dart';
 import '../../data/repositories/service_repository_impl.dart';
 import '../../data/repositories/theme_repository_impl.dart';
+import '../../data/repositories/ticket_sequence_repository_impl.dart';
 import '../../data/repositories/vehicle_category_repository_impl.dart';
 import '../../data/repositories/wash_order_repository_impl.dart';
 import '../../domain/repositories/backup_file_repository.dart';
+import '../../domain/repositories/backup_merge_repository.dart';
+import '../../domain/repositories/backup_restore_repository.dart';
 import '../../domain/repositories/business_settings_repository.dart';
+import '../../domain/repositories/off_device_backup_repository.dart';
 import '../../domain/repositories/service_repository.dart';
 import '../../domain/repositories/theme_repository.dart';
+import '../../domain/repositories/ticket_sequence_repository.dart';
 import '../../domain/repositories/vehicle_category_repository.dart';
 import '../../domain/repositories/wash_order_repository.dart';
+import '../../domain/services/auto_backup_service.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/usecases/cancel_order.dart';
 import '../../domain/usecases/clear_orders.dart';
@@ -33,6 +42,7 @@ import '../../domain/usecases/get_order_report.dart';
 import '../../domain/usecases/get_services.dart';
 import '../../domain/usecases/get_vehicle_categories.dart';
 import '../../domain/usecases/import_backup.dart';
+import '../../domain/usecases/restore_backup.dart';
 import '../../domain/usecases/save_business_settings.dart';
 import '../../domain/usecases/save_service.dart';
 import '../../domain/usecases/save_vehicle_category.dart';
@@ -52,6 +62,10 @@ class AppDependencies {
     required this.themeRepository,
     required this.backupCodecs,
     required this.backupFileRepository,
+    required this.offDeviceBackupRepository,
+    required this.backupRestoreRepository,
+    this.backupMergeRepository,
+    required this.ticketSequenceRepository,
     Clock clock = systemClock,
   }) : _clock = clock;
 
@@ -71,6 +85,10 @@ class AppDependencies {
         const CsvBackupCodec(),
       ]),
       backupFileRepository: BackupFileRepositoryImpl(),
+      offDeviceBackupRepository: SafBackupRepository(),
+      backupRestoreRepository: BackupRestoreRepositoryImpl(database),
+      backupMergeRepository: BackupMergeRepositoryImpl(database),
+      ticketSequenceRepository: TicketSequenceRepositoryImpl(database),
     );
   }
 
@@ -81,6 +99,10 @@ class AppDependencies {
   final ThemeRepository themeRepository;
   final BackupCodecRegistry backupCodecs;
   final BackupFileRepository backupFileRepository;
+  final OffDeviceBackupRepository offDeviceBackupRepository;
+  final BackupRestoreRepository backupRestoreRepository;
+  final BackupMergeRepository? backupMergeRepository;
+  final TicketSequenceRepository ticketSequenceRepository;
 
   final Clock _clock;
 
@@ -122,6 +144,7 @@ class AppDependencies {
   late final CreateOrder createOrder = CreateOrder(
     orderRepository: washOrderRepository,
     settingsRepository: businessSettingsRepository,
+    ticketSequenceRepository: ticketSequenceRepository,
     clock: _clock,
   );
 
@@ -171,5 +194,20 @@ class AppDependencies {
     serviceRepository: serviceRepository,
     orderRepository: washOrderRepository,
     backupCodecs: backupCodecs,
+    mergeRepository: backupMergeRepository,
+  );
+
+  late final RestoreBackup restoreBackup = RestoreBackup(
+    repository: backupRestoreRepository,
+    settingsRepository: businessSettingsRepository,
+    backupCodecs: backupCodecs,
+  );
+
+  late final AutoBackupService autoBackup = AutoBackupService(
+    exportBackup: exportBackup,
+    restoreBackup: restoreBackup,
+    backupCodecs: backupCodecs,
+    repository: offDeviceBackupRepository,
+    clock: _clock,
   );
 }

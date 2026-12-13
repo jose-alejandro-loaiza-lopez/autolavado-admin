@@ -49,6 +49,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         getBusinessSettings: dependencies.getBusinessSettings,
         createOrder: dependencies.createOrder,
         serviceRepository: dependencies.serviceRepository,
+        autoBackup: dependencies.autoBackup,
       );
       _ownsController = true;
     }
@@ -72,9 +73,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return ListenableBuilder(
@@ -107,7 +106,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     if (controller.services.isEmpty) {
       return const EmptyState(
         icon: Icons.local_car_wash,
-        message: 'No hay servicios configurados.\n'
+        message:
+            'No hay servicios configurados.\n'
             'Cree servicios en Configuración.',
       );
     }
@@ -142,8 +142,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                   controller: _phoneController,
                   decoration: InputDecoration(
                     labelText: 'Celular',
-                    prefixText:
-                        '${controller.settings.defaultCountryCode} ',
+                    prefixText: '${controller.settings.defaultCountryCode} ',
                     hintText: '300 123 4567',
                     border: const OutlineInputBorder(),
                   ),
@@ -213,16 +212,13 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                   controller: _discountController,
                   decoration: InputDecoration(
                     labelText: 'Descuento',
-                    suffixText:
-                        controller.discountIsPercentage ? '%' : null,
+                    suffixText: controller.discountIsPercentage ? '%' : null,
                     border: const OutlineInputBorder(),
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  onChanged: (value) => controller.setDiscount(
-                    double.tryParse(value.trim()) ?? 0,
-                  ),
+                  onChanged: controller.setDiscountFromText,
                 ),
               ),
               const SizedBox(width: 8),
@@ -271,8 +267,8 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                 child: Text(
                   'Servicios',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               Text(
@@ -292,10 +288,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     );
   }
 
-  Widget _buildServiceCheckbox(
-    NewOrderController controller,
-    Service service,
-  ) {
+  Widget _buildServiceCheckbox(NewOrderController controller, Service service) {
     final selected = controller.quantityFor(service) > 0;
 
     return Card(
@@ -360,10 +353,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     );
   }
 
-  Widget _buildBottomBar(
-    BuildContext context,
-    NewOrderController controller,
-  ) {
+  Widget _buildBottomBar(BuildContext context, NewOrderController controller) {
     final totals = controller.totals;
 
     return SafeArea(
@@ -400,9 +390,9 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       case Success<WashOrder>(:final value):
         Navigator.pop(context, value);
       case Failure<WashOrder>(:final error):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 }

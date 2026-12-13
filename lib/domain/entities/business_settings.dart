@@ -56,9 +56,6 @@ class BusinessSettings {
   /// está vacío, la interfaz usa el ícono de la aplicación.
   final String logoBase64;
 
-  /// Factor para aplicar el impuesto a un subtotal.
-  double get taxFactor => 1 + taxRate / 100;
-
   /// Devuelve una copia con los textos recortados y normalizados.
   BusinessSettings normalized() {
     final code = defaultCountryCode.trim();
@@ -101,8 +98,7 @@ class BusinessSettings {
       currencySymbol: currencySymbol ?? this.currencySymbol,
       currencyLocale: currencyLocale ?? this.currencyLocale,
       currencyDecimals: currencyDecimals ?? this.currencyDecimals,
-      currencySymbolOnLeft:
-          currencySymbolOnLeft ?? this.currencySymbolOnLeft,
+      currencySymbolOnLeft: currencySymbolOnLeft ?? this.currencySymbolOnLeft,
       taxRate: taxRate ?? this.taxRate,
       ticketPrefix: ticketPrefix ?? this.ticketPrefix,
       messagingApp: messagingApp ?? this.messagingApp,
@@ -131,17 +127,17 @@ class BusinessSettings {
 
   @override
   int get hashCode => Object.hash(
-        businessName,
-        address,
-        phone,
-        currencySymbol,
-        currencyLocale,
-        currencyDecimals,
-        currencySymbolOnLeft,
-        taxRate,
-        ticketPrefix,
-        messagingApp,
-        defaultCountryCode,
-        logoBase64,
-      );
+    businessName,
+    address,
+    phone,
+    currencySymbol,
+    currencyLocale,
+    currencyDecimals,
+    currencySymbolOnLeft,
+    taxRate,
+    ticketPrefix,
+    messagingApp,
+    defaultCountryCode,
+    logoBase64,
+  );
 }

@@ -38,6 +38,9 @@ abstract interface class WashOrderRepository {
 
   Future<List<WashOrder>> getCompletedInRange(DateTime start, DateTime end);
 
+  /// Órdenes cerradas (completadas o canceladas) dentro de un rango.
+  Future<List<WashOrder>> getHistoryInRange(DateTime start, DateTime end);
+
   Future<WashOrder?> getById(int id);
 
   Future<int> add(WashOrder order);

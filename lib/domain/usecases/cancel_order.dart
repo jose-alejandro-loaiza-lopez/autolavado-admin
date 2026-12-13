@@ -10,24 +10,24 @@ class CancelOrder {
   CancelOrder({
     required WashOrderRepository repository,
     Clock clock = systemClock,
-  })  : _repository = repository,
-        _clock = clock;
+  }) : _repository = repository,
+       _clock = clock;
 
   final WashOrderRepository _repository;
   final Clock _clock;
 
   Future<Result<WashOrder>> call(int id) async {
-    final order = await _repository.getById(id);
-    if (order == null) {
-      return const Failure(ValidationException('La orden no existe'));
-    }
-    if (!order.isOpen) {
-      return const Failure(
-        ValidationException('Solo se pueden cancelar órdenes abiertas'),
-      );
-    }
-
     try {
+      final order = await _repository.getById(id);
+      if (order == null) {
+        return const Failure(ValidationException('La orden no existe'));
+      }
+      if (!order.isOpen) {
+        return const Failure(
+          ValidationException('Solo se pueden cancelar órdenes abiertas'),
+        );
+      }
+
       final updated = order.copyWith(
         status: OrderStatus.canceled,
         completedAt: _clock(),
@@ -35,9 +35,7 @@ class CancelOrder {
       await _repository.update(updated);
       return Success(updated);
     } catch (_) {
-      return const Failure(
-        StorageException('No se pudo cancelar la orden'),
-      );
+      return const Failure(StorageException('No se pudo cancelar la orden'));
     }
   }
 }

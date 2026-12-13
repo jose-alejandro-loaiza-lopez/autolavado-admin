@@ -56,15 +56,19 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
   }
 
   double get _discount =>
-      double.tryParse(_discountController.text.trim()) ?? 0;
+      Formatters.parseDecimal(
+        _discountController.text,
+        locale: widget.settings.currencyLocale,
+      ) ??
+      0;
 
   String _money(double amount) => Formatters.currency(
-        amount,
-        symbol: widget.settings.currencySymbol,
-        locale: widget.settings.currencyLocale,
-        decimalDigits: widget.settings.currencyDecimals,
-        symbolOnLeft: widget.settings.currencySymbolOnLeft,
-      );
+    amount,
+    symbol: widget.settings.currencySymbol,
+    locale: widget.settings.currencyLocale,
+    decimalDigits: widget.settings.currencyDecimals,
+    symbolOnLeft: widget.settings.currencySymbolOnLeft,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -88,9 +92,7 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          '${item.quantity}× ${item.serviceName}',
-                        ),
+                        child: Text('${item.quantity}× ${item.serviceName}'),
                       ),
                       Text(_money(item.lineTotal)),
                     ],
@@ -114,10 +116,13 @@ class _ChargeOrderDialogState extends State<ChargeOrderDialog> {
                 ),
                 onChanged: (_) => setState(() {}),
                 validator: (value) {
-                  final parsed = double.tryParse(value?.trim() ?? '');
-                  if (value != null &&
-                      value.trim().isNotEmpty &&
-                      (parsed == null || parsed < 0)) {
+                  final raw = value?.trim() ?? '';
+                  if (raw.isEmpty) return null;
+                  final parsed = Formatters.parseDecimal(
+                    raw,
+                    locale: widget.settings.currencyLocale,
+                  );
+                  if (parsed == null || parsed < 0) {
                     return 'Valor inválido';
                   }
                   return null;

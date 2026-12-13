@@ -13,9 +13,9 @@ class CompleteOrder {
     required WashOrderRepository repository,
     required BusinessSettingsRepository settingsRepository,
     Clock clock = systemClock,
-  })  : _repository = repository,
-        _settingsRepository = settingsRepository,
-        _clock = clock;
+  }) : _repository = repository,
+       _settingsRepository = settingsRepository,
+       _clock = clock;
 
   final WashOrderRepository _repository;
   final BusinessSettingsRepository _settingsRepository;
@@ -28,23 +28,21 @@ class CompleteOrder {
     String notes = '',
   }) async {
     if (paymentMethod == PaymentMethod.unknown) {
-      return const Failure(
-        ValidationException('Seleccione el método de pago'),
-      );
-    }
-
-    final order = await _repository.getById(id);
-    if (order == null) {
-      return const Failure(ValidationException('La orden no existe'));
-    }
-    if (order.status == OrderStatus.completed) {
-      return const Failure(ValidationException('La orden ya fue cobrada'));
-    }
-    if (order.status == OrderStatus.canceled) {
-      return const Failure(ValidationException('La orden fue cancelada'));
+      return const Failure(ValidationException('Seleccione el método de pago'));
     }
 
     try {
+      final order = await _repository.getById(id);
+      if (order == null) {
+        return const Failure(ValidationException('La orden no existe'));
+      }
+      if (order.status == OrderStatus.completed) {
+        return const Failure(ValidationException('La orden ya fue cobrada'));
+      }
+      if (order.status == OrderStatus.canceled) {
+        return const Failure(ValidationException('La orden fue cancelada'));
+      }
+
       final settings = await _settingsRepository.get();
       final totals = WashOrder.calculateTotals(
         items: order.items,
@@ -65,9 +63,7 @@ class CompleteOrder {
       await _repository.update(updated);
       return Success(updated);
     } catch (_) {
-      return const Failure(
-        StorageException('No se pudo cerrar la orden'),
-      );
+      return const Failure(StorageException('No se pudo cerrar la orden'));
     }
   }
 }

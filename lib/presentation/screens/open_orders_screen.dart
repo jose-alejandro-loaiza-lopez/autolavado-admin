@@ -51,6 +51,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
         cancelOrder: dependencies.cancelOrder,
         deleteOrder: dependencies.deleteOrder,
         getBusinessSettings: dependencies.getBusinessSettings,
+        autoBackup: dependencies.autoBackup,
       );
       _ownsController = true;
     }
@@ -69,9 +70,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return ListenableBuilder(
@@ -80,10 +79,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
     );
   }
 
-  Widget _buildScaffold(
-    BuildContext context,
-    OpenOrdersController controller,
-  ) {
+  Widget _buildScaffold(BuildContext context, OpenOrdersController controller) {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppConstants.appName),
@@ -101,10 +97,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    OpenOrdersController controller,
-  ) {
+  Widget _buildBody(BuildContext context, OpenOrdersController controller) {
     if (controller.isLoading && controller.orders.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -239,9 +232,11 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
                   order.plate.isNotEmpty ||
                   order.customerPhone.isNotEmpty)
                 Text(
-                  [order.customerName, order.customerPhone, order.plate]
-                      .where((text) => text.isNotEmpty)
-                      .join(' · '),
+                  [
+                    order.customerName,
+                    order.customerPhone,
+                    order.plate,
+                  ].where((text) => text.isNotEmpty).join(' · '),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               const SizedBox(height: 4),
@@ -302,10 +297,8 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
   ) async {
     final input = await showDialog<ChargeOrderResult>(
       context: context,
-      builder: (_) => ChargeOrderDialog(
-        order: order,
-        settings: controller.settings,
-      ),
+      builder: (_) =>
+          ChargeOrderDialog(order: order, settings: controller.settings),
     );
     if (input == null || !mounted) return;
 
@@ -321,9 +314,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
       case Success<WashOrder>(:final value):
         _showMessage('Orden ${order.ticketNumber} cobrada');
         await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OrderReceiptScreen(order: value),
-          ),
+          MaterialPageRoute(builder: (_) => OrderReceiptScreen(order: value)),
         );
       case Failure<WashOrder>(:final error):
         _showMessage(error.message);
@@ -416,9 +407,9 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openNewOrder(BuildContext context) async {
@@ -429,9 +420,7 @@ class _OpenOrdersScreenState extends State<OpenOrdersScreen> {
     if (created != null) {
       _showMessage('Orden ${created.ticketNumber} creada');
       await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => OrderReceiptScreen(order: created),
-        ),
+        MaterialPageRoute(builder: (_) => OrderReceiptScreen(order: created)),
       );
     }
     if (mounted) _controller?.load();

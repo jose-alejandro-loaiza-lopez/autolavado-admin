@@ -9,6 +9,7 @@ import '../../domain/services/backup_codec.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../widgets/section_card.dart';
+import 'auto_backup_screen.dart';
 import 'business_settings_screen.dart';
 import 'services_screen.dart';
 import 'vehicle_categories_screen.dart';
@@ -49,6 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         importBackup: dependencies.importBackup,
         clearOrders: dependencies.clearOrders,
         backupFileRepository: dependencies.backupFileRepository,
+        autoBackup: dependencies.autoBackup,
       );
       _ownsController = true;
     }
@@ -64,9 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return ListenableBuilder(
@@ -75,10 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildScaffold(
-    BuildContext context,
-    SettingsController controller,
-  ) {
+  Widget _buildScaffold(BuildContext context, SettingsController controller) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Configuración'),
@@ -92,9 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.storefront,
             description: 'Nombre, moneda, impuesto y facturación',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const BusinessSettingsScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const BusinessSettingsScreen()),
             ),
           ),
           const SizedBox(height: 12),
@@ -102,11 +97,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Servicios',
             icon: Icons.local_car_wash,
             description: 'Catálogo de servicios, precios y duración',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const ServicesScreen(),
-              ),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ServicesScreen())),
           ),
           const SizedBox(height: 12),
           SectionCard(
@@ -134,6 +127,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.file_download,
             description: 'Restaurar datos desde un archivo JSON o CSV',
             onTap: () => _importBackup(controller),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Respaldo automático',
+            icon: Icons.cloud_sync,
+            description: 'Copia completa en Drive/OneDrive al mover vehículos',
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AutoBackupScreen())),
           ),
           const SizedBox(height: 12),
           SectionCard(
@@ -264,6 +266,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final result = await controller.clearAllOrders();
     if (!mounted) return;
 
+    if (result.isFailure) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('No se pudo crear la copia'),
+          content: Text(
+            '${result.errorOrNull?.message ?? 'No se pudo respaldar antes de borrar.'}\n\n'
+            'Si continúa, el historial se borrará sin una copia de seguridad '
+            'reciente. ¿Desea borrar de todos modos?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Borrar sin copia'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+
+      final forced = await controller.clearAllOrders(skipBackup: true);
+      if (!mounted) return;
+      _showClearResult(forced);
+      return;
+    }
+
+    _showClearResult(result);
+  }
+
+  void _showClearResult(Result<void> result) {
     switch (result) {
       case Success<void>():
         _showMessage('Todas las órdenes han sido eliminadas');
@@ -282,18 +319,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 class _ExportRange {
-  const _ExportRange({
-    this.start,
-    this.end,
-    this.format = BackupFormat.json,
-  });
+  const _ExportRange({this.start, this.end, this.format = BackupFormat.json});
 
   final DateTime? start;
   final DateTime? end;
@@ -318,7 +351,7 @@ class _ExportDialogState extends State<_ExportDialog> {
     super.initState();
     final now = DateTime.now();
     _startDate = DateTime(now.year, now.month, 1);
-    _endDate = now;
+    _endDate = DateTime(now.year, now.month, now.day);
   }
 
   Future<void> _pickStart() async {
@@ -352,10 +385,7 @@ class _ExportDialogState extends State<_ExportDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Formato',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            Text('Formato', style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: 8),
             SegmentedButton<BackupFormat>(
               segments: const [
@@ -425,9 +455,11 @@ class _ExportDialogState extends State<_ExportDialog> {
                 _ExportRange(
                   format: _format,
                   start: _startDate,
-                  end: _endDate
-                      .add(const Duration(days: 1))
-                      .subtract(const Duration(seconds: 1)),
+                  end: DateTime(
+                    _endDate.year,
+                    _endDate.month,
+                    _endDate.day + 1,
+                  ).subtract(const Duration(milliseconds: 1)),
                 ),
               );
             } else {

@@ -7,7 +7,7 @@
 ## Verificación realizada
 
 - `flutter analyze`: **sin problemas**.
-- `flutter test`: **83 pruebas pasan**.
+- `flutter test`: **95 pruebas pasan**.
 - `git diff --check`: sin errores de whitespace; Git solo informa la conversión futura de LF a CRLF.
 - `dart pub deps --style=compact`: confirma que `flutter_launcher_icons` no está instalado como dependencia.
 - `dart run flutter_launcher_icons --help`: falla con `Could not find package flutter_launcher_icons`.
@@ -19,7 +19,7 @@ Que el análisis y las pruebas pasen no descarta los hallazgos: actualmente no h
 Se corrigieron primero los puntos de bajo riesgo que no cambian el flujo funcional:
 
 - Dependencias: `flutter_launcher_icons` quedó en `dev_dependencies` y se retiró `cupertino_icons`, que no se usaba.
-- Fechas: historial, reportes y exportación usan `23:59:59.999` como límite final; se añadió una prueba para una orden en el último milisegundo del día.
+- Fechas: historial, reportes y exportación usan `23:59:59.999` como límite final local, que se convierte a UTC antes de consultar; se añadió una prueba para una orden en el último milisegundo del día.
 - Historial: el total mostrado ahora corresponde a las órdenes filtradas por la búsqueda.
 - Importes: se agregó `Formatters.parseDecimal` para aceptar coma o punto según el locale en descuentos de creación y cobro.
 - Errores y concurrencia: las lecturas de órdenes quedaron dentro del manejo de `Result`, la exportación libera `_isBusy` con `finally` y las cargas de historial/reportes descartan respuestas antiguas.

@@ -53,7 +53,9 @@ flutter build apk --release
 
 The local SQLite schema is version `2` and is recreated from scratch; there is
 no migration from previous versions. Dates are stored in UTC and displayed in
-the device's local time. Foreign keys are enabled and ticket numbers are unique.
+the device's local time. Foreign keys are enabled and `ticket_number` is indexed.
+Ticket numbers are not globally unique because historical backups may repeat the
+same ticket on different dates; `ticket_sequence` prevents reuse going forward.
 
 Backups are JSON or CSV. Automatic backups use a folder selected through SAF
 (Google Drive, OneDrive, etc.) and keep one versioned revision per day for seven

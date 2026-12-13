@@ -230,7 +230,9 @@ SQLite con esquema versión `2`:
 
 Las fechas se guardan en UTC y se convierten a la zona local al mostrarlas. La
 base v2 se reconstruye desde cero; no hay migración de datos de versiones
-anteriores. Las claves foráneas están activas y `ticket_number` es único.
+anteriores. Las claves foráneas están activas y `ticket_number` tiene índice. No se
+impone `UNIQUE` porque un respaldo histórico puede repetir el mismo ticket en
+fechas distintas; la no reutilización la garantiza `ticket_sequence`.
 
 ## Respaldos
 

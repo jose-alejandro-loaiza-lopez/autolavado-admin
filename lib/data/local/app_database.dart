@@ -95,7 +95,7 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE wash_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        ticket_number TEXT NOT NULL UNIQUE,
+        ticket_number TEXT NOT NULL,
         customer_name TEXT NOT NULL DEFAULT '',
         customer_phone TEXT NOT NULL DEFAULT '',
         customer_id TEXT NOT NULL DEFAULT '',
@@ -148,6 +148,11 @@ class AppDatabase {
     );
     await db.execute(
       'CREATE INDEX idx_items_order ON wash_order_items(order_id)',
+    );
+    // No se usa UNIQUE: un respaldo histórico puede contener el mismo ticket en
+    // fechas distintas. La no reutilización la garantiza `ticket_sequence`.
+    await db.execute(
+      'CREATE INDEX idx_orders_ticket ON wash_orders(ticket_number)',
     );
   }
 

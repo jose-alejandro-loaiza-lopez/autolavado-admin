@@ -39,7 +39,7 @@ Con las decisiones aprobadas se corrigió también:
 - **Canceladas:** aparecen en el historial con filtro Todas/Completadas/Canceladas.
 - **Tickets:** consecutivo persistente en la tabla `ticket_sequence`; no se reutiliza al borrar la última orden ni al limpiar el historial. El esquema SQLite se reconstruye en v2.
 - **Fechas:** la base guarda instantes en UTC y la interfaz los muestra en la zona local; las consultas convierten los límites del día a UTC.
-- **Integridad:** claves foráneas activas, borrado en cascada/`SET NULL`, `ticket_number` único y tablas reconstruidas desde cero al abrir v2.
+- **Integridad:** claves foráneas activas, borrado en cascada/`SET NULL`, índice por `ticket_number` y tablas reconstruidas desde cero al abrir v2. No se impone `UNIQUE` al ticket porque un respaldo histórico puede repetirlo en fechas distintas.
 - **Limpieza:** las exportaciones manuales usan almacenamiento temporal y se limpian después de un día.
 
 Siguen pendientes: lectura consistente de snapshots/reportes, conciliación exacta de “Ventas brutas por servicio”, validación completa de rangos de negocio, limpieza de temporales SAF y pruebas reales de Drive/OneDrive.
@@ -307,6 +307,8 @@ La prueba llamada “no repite tickets aunque se eliminen órdenes” elimina la
 **Solución recomendada:**
 
 Mantener un consecutivo persistente que nunca retroceda y asignarlo junto con la inserción en una transacción. Añadir una restricción de unicidad adecuada en SQLite y una estrategia al importar que avance el contador más allá del máximo recibido. La restricción debe ser la última defensa incluso si la UI evita dobles toques.
+
+**Implementado:** el consecutivo vive en `ticket_sequence` y se incrementa dentro de una transacción; al importar se avanza hasta el máximo recibido. No se aplica `UNIQUE(ticket_number)` a toda la tabla porque los respaldos históricos pueden repetir el mismo ticket en fechas distintas (ver B-10); se dejó un índice para búsquedas.
 
 **Pruebas necesarias:** borrar el ticket más alto, creaciones con `Future.wait`, cambio de prefijo e importación de tickets posteriores.
 

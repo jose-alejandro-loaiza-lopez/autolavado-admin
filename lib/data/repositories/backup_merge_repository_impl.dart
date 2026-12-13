@@ -84,8 +84,11 @@ class BackupMergeRepositoryImpl implements BackupMergeRepository {
     Map<int, int> serviceMap,
   ) async {
     for (final price in payload.prices) {
-      final serviceId = serviceMap[price.serviceId] ?? price.serviceId;
-      final categoryId = categoryMap[price.categoryId] ?? price.categoryId;
+      // Si el respaldo trae precios de catálogos que no están en el archivo, se
+      // omite la fila en lugar de romper la transacción por la clave foránea.
+      final serviceId = serviceMap[price.serviceId];
+      final categoryId = categoryMap[price.categoryId];
+      if (serviceId == null || categoryId == null) continue;
       await txn.rawInsert(
         'INSERT INTO service_prices (service_id, category_id, price) '
         'VALUES (?, ?, ?) '
@@ -120,7 +123,7 @@ class BackupMergeRepositoryImpl implements BackupMergeRepository {
 
       final categoryId = order.categoryId == null
           ? null
-          : categoryMap[order.categoryId] ?? order.categoryId;
+          : categoryMap[order.categoryId];
       final orderMap = WashOrderMapper.toMap(order)
         ..remove('id')
         ..['category_id'] = categoryId;
@@ -129,7 +132,7 @@ class BackupMergeRepositoryImpl implements BackupMergeRepository {
       for (final item in order.items) {
         final serviceId = item.serviceId == null
             ? null
-            : serviceMap[item.serviceId!] ?? item.serviceId;
+            : serviceMap[item.serviceId!];
         final itemMap = WashOrderItemMapper.toMap(item)
           ..remove('id')
           ..remove('order_id')
